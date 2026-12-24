@@ -181,6 +181,12 @@ Calcul des totaux journaliers ; composant heatmap type GitHub ; commutateur de p
 Liste chronologique des entrées d'une section, groupée par jour ; édition/suppression d'une entrée.
 - ✅ Historique complet et modifiable.
 
+
+#### 📌 Rappels issus de la revue M5 (mineurs, à traiter au fil de l'eau)
+1. **UX** : dans SectionDetailView, si un jour est sélectionné puis que l'utilisateur change de période (Mois/Trimestre/Année), la sélection disparaît silencieusement → à resetter proprement (setSelectedDate(null) au changement de période) dans M6.
+2. **Chaîne orpheline** : fr.heatmap.selectedDay est définie mais inutilisée → soit l'afficher comme libellé du encart « jour sélectionné », soit la supprimer (M6).
+3. **Helper orphelin** : lib/dates.ts exporte dayOfWeekMondayBased (non utilisé) → à garder (utile M6/M8) ou à supprimer.
+
 ### M7 — Stopwatch (durées)
 Minuteur start/pause/stop pour les sections `duration` ; le temps écoulé devient une entrée (en secondes).
 - ✅ Gainage / temps de travail chronométrables.

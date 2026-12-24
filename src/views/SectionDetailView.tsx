@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import EntryForm from '../components/EntryForm'
 import Heatmap from '../components/Heatmap'
-import { entriesForSectionRange, getSection } from '../db/dexie'
+import HistoryList from '../components/HistoryList'
+import { addEntry, db, entriesForSectionRange, getSection } from '../db/dexie'
 import { fr } from '../i18n/fr'
 import { todayISO } from '../lib/dates'
 import {
@@ -29,9 +31,15 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   const closeSection = useStore((s) => s.closeSection)
   const [period, setPeriod] = useState<Period>('year')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
 
   const section = useLiveQuery(async () => (await getSection(sectionId)) ?? null, [sectionId])
   const today = todayISO()
+
+  // Toutes les entrées de la section (historique M6), plus récente en premier.
+  const entries = useLiveQuery(async () => {
+    return db.entries.where('sectionId').equals(sectionId).reverse().toArray()
+  }, [sectionId])
 
   // Totaux journaliers sur la période visible uniquement (PLAN.md §7 « Performance »)
   const totalsByDate = useLiveQuery(async () => {
@@ -104,7 +112,14 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
             </h2>
             <p className="text-xs capitalize text-neutral-400">{fr.periods[period]}</p>
           </div>
-          <PeriodSwitch period={period} onChange={setPeriod} />
+          {/* Revue M5 n°1 : reset propre de la sélection au changement de période */}
+          <PeriodSwitch
+            period={period}
+            onChange={(p) => {
+              setPeriod(p)
+              setSelectedDate(null)
+            }}
+          />
         </div>
 
         <Heatmap
@@ -116,22 +131,61 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
 
         <Legend color={section.color} />
 
-        {/* Jour sélectionné (tap sur un carré) */}
+        {/* Jour sélectionné (tap sur un carré) — revue M5 n°2 : libellé affiché */}
         {selectedDay && (
-          <p className="mt-3 rounded-xl bg-neutral-50 px-3 py-2 text-sm text-neutral-700">
-            <span className="font-medium capitalize">
-              {selectedDayFormat.format(new Date(selectedDay.date + 'T00:00:00'))}
-            </span>
-            {' — '}
-            {selectedDay.total > 0
-              ? formatSectionValue(section.type, selectedDay.total, section.unit)
-              : fr.heatmap.noValue}
-            {selectedDay.goalReached && (
-              <span className="ml-1.5 font-medium text-accent-dark">
-                · {fr.heatmap.goalReached} ✓
+          <div className="mt-3 rounded-xl bg-neutral-50 px-3 py-2">
+            <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-400">
+              {fr.heatmap.selectedDay}
+            </p>
+            <p className="text-sm text-neutral-700">
+              <span className="font-medium capitalize">
+                {selectedDayFormat.format(new Date(selectedDay.date + 'T00:00:00'))}
               </span>
-            )}
-          </p>
+              {' — '}
+              {selectedDay.total > 0
+                ? formatSectionValue(section.type, selectedDay.total, section.unit)
+                : fr.heatmap.noValue}
+              {selectedDay.goalReached && (
+                <span className="ml-1.5 font-medium text-accent-dark">
+                  · {fr.heatmap.goalReached} ✓
+                </span>
+              )}
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* Historique des entrées (M6) */}
+      <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-semibold text-neutral-900">{fr.history.title}</h2>
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="rounded-full bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-dark transition-colors active:bg-accent active:text-white"
+          >
+            + {fr.history.addEntry}
+          </button>
+        </div>
+
+        {addOpen && (
+          <div className="mb-3">
+            <EntryForm
+              section={section}
+              date={today}
+              onSave={(data) => {
+                void addEntry({ sectionId, date: today, ...data })
+                setAddOpen(false)
+              }}
+              onCancel={() => setAddOpen(false)}
+            />
+          </div>
+        )}
+
+        {entries === undefined ? (
+          <p className="py-4 text-center text-sm text-neutral-400">{fr.today.loading}</p>
+        ) : (
+          <HistoryList section={section} entries={entries} />
         )}
       </section>
     </div>

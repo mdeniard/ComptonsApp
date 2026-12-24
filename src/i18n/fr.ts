@@ -51,6 +51,23 @@ export const fr = {
     notFound: 'Section introuvable.',
   },
 
+  history: {
+    title: 'Historique',
+    empty: 'Aucune entrée pour cette section.',
+    today: "Aujourd'hui",
+    yesterday: 'Hier',
+    noTime: '—',
+    addEntry: 'Ajouter une entrée',
+    edit: 'Modifier l’entrée',
+    delete: 'Supprimer l’entrée',
+    deleteConfirm: 'Confirmer ?',
+    editForm: {
+      valueLabel: 'Valeur',
+      minutes: 'min',
+      seconds: 's',
+    },
+  },
+
   today: {
     title: "Aujourd'hui",
     goalLabel: 'Objectif du jour',

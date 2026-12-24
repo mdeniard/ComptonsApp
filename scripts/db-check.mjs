@@ -130,7 +130,13 @@ check('section supprimée', (await db.sections.get(idTemp)) === undefined)
 check('ses entrées supprimées en cascade', (await db.entries.where('sectionId').equals(idTemp).count()) === 0)
 
 /* ------------------------------------------------------------------ */
-console.log('\n5. Persistance : « relancer l’app » sans perte')
+console.log('\n5. M6 : requête historique (sectionId, ordre inverse)')
+const hist = await db.entries.where('sectionId').equals(idTractions).reverse().toArray()
+check('historique : 2 entrées restantes', hist.length === 2)
+check('historique : plus récente en premier', hist[0].id === e3 && hist[1].id === e1)
+
+/* ------------------------------------------------------------------ */
+console.log('\n6. Persistance : « relancer l’app » sans perte')
 await db.close()
 const db2 = new ComptonsDB()
 const afterRestart = await db2.sections.orderBy('sortIndex').toArray()
