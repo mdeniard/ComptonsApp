@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { seedIfEmpty } from './db/seed'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 /** Enregistrement du service worker (PWA / hors ligne). */
@@ -14,6 +15,9 @@ function ServiceWorkerRegistrator() {
   })
   return null
 }
+
+// Données de démonstration au premier lancement (M2) — non bloquant.
+void seedIfEmpty()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
