@@ -1,6 +1,6 @@
 /**
  * Toutes les chaînes d'interface de l'app, 100 % françaises (PLAN.md §4/§7).
- * Toute chaîne utilisateur passe par ce fichier.
+ * Toute chaîne utilisateur (y compris les aria-labels) passe par ce fichier.
  */
 export const fr = {
   app: {
@@ -11,6 +11,22 @@ export const fr = {
   tabs: {
     today: "Aujourd'hui",
     settings: 'Paramètres',
+  },
+
+  /** Accessibilité (rappel de revue M3 — à utiliser partout). */
+  a11y: {
+    mainNav: 'Navigation principale',
+    decrement: 'Décrémenter',
+    increment: 'Incrémenter',
+    close: 'Fermer',
+    back: 'Retour',
+  },
+
+  /** Libellés des types de section. */
+  types: {
+    count: 'Compteur',
+    duration: 'Durée',
+    quantity: 'Quantité',
   },
 
   today: {
@@ -24,6 +40,7 @@ export const fr = {
       durationLabel: 'Durée (minutes)',
       timeLabel: 'Horaire',
       noteLabel: 'Note (optionnel)',
+      quickValues: 'Valeurs rapides',
     },
     loading: 'Chargement…',
     noSections: {
@@ -38,6 +55,11 @@ export const fr = {
     sections: {
       title: 'Sections',
       empty: 'Aucune section pour l’instant.',
+      add: 'Nouvelle section',
+      archived: 'Archivée',
+      moveUp: 'Monter la section',
+      moveDown: 'Descendre la section',
+      editHint: 'Toucher une section pour la modifier',
     },
     about: {
       title: 'À propos',
@@ -46,10 +68,37 @@ export const fr = {
     },
   },
 
+  sectionForm: {
+    createTitle: 'Nouvelle section',
+    editTitle: 'Modifier la section',
+    nameLabel: 'Nom',
+    namePlaceholder: 'Ex. : Tractions, Gainage, Calories…',
+    nameRequired: 'Le nom est obligatoire.',
+    typeLabel: 'Type',
+    unitLabel: 'Unité',
+    unitPlaceholder: 'Ex. : reps, min, kcal, L…',
+    iconLabel: 'Icône',
+    colorLabel: 'Couleur',
+    goalsLabel: 'Objectifs',
+    goalDaily: 'Par jour',
+    goalWeekly: 'Par semaine',
+    goalMonthly: 'Par mois',
+    goalNoGoal: 'Laisser vide pour ne pas fixer d’objectif.',
+    goalUnitMin: 'min',
+    archivedLabel: 'Archiver cette section',
+    archivedHint: 'Une section archivée n’apparaît plus dans « Aujourd’hui », mais conserve ses données.',
+    typeChangeWarning:
+      'Changer le type ne convertit pas les entrées existantes : les valeurs déjà saisies seront réinterprétées.',
+    delete: 'Supprimer la section',
+    deleteConfirm: (entryCount: number) =>
+      `Confirmer la suppression ? ${entryCount} entrée(s) seront définitivement supprimée(s).`,
+  },
+
   common: {
     add: 'Ajouter',
     cancel: 'Annuler',
     save: 'Enregistrer',
+    create: 'Créer',
     delete: 'Supprimer',
     edit: 'Modifier',
     back: 'Retour',

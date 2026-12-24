@@ -56,7 +56,7 @@ export default function TabBar() {
 
   return (
     <nav
-      aria-label="Navigation principale"
+      aria-label={fr.a11y.mainNav}
       className="border-t border-neutral-200 bg-white/95 backdrop-blur"
       style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0.5rem)' }}
     >

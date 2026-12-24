@@ -1,6 +1,17 @@
-# CountingApp — Plan de développement
+# Comptons — Plan de développement (CountingApp)
 
 > Document de référence ("le cerveau") pour développer l'app. À suivre par l'agent de codage, milestone par milestone.
+
+## 0. Instructions pour l'agent de codage  👉 À LIRE EN PREMIER
+
+Tu vas coder l'app **« Comptons »**, une PWA de comptage flexible. **Ce fichier (`PLAN.md`, à la racine du projet) EST le cahier des charges** — c'est la source de vérité, maintenue à jour par l'agent « cerveau ». Ne te fiens qu'à lui.
+
+1. **Lis tout le plan** (sections 1 → 10) avant d'écrire une ligne de code : data model, stack, structure de fichiers, identité, contraintes, **et les blocs « Rappels issus de la revue »** ajoutés sous certains milestones.
+2. **Stack imposée** : Vite + React + **TypeScript**, **Dexie** (IndexedDB), **@vite-pwa**, **Tailwind**, date-fns (+ **dexie-react-hooks** pour la lecture réactive).
+3. **Contraintes** : interface **100 % en français** (toute chaîne utilisateur dans `src/i18n/fr.ts`), données **100 % locales** (IndexedDB, **pas de backend**), **100 % offline**.
+4. **Identité** : nom **« Comptons »**, couleur accent **émeraude `#10b981`**, icône grille de points / tally-marks.
+5. **Méthode** : déroule **M1 → M11 dans l'ordre** (section 6). Chaque milestone = un livrable testable → termine-le, **valide son critère ✅**, montre le résultat (fait + comment tester), **puis** passe au suivant. Applique les « Rappels » concernés.
+6. **Avancement** : **M1, M2, M3 ✅ validés** (scaffold PWA, couche données + `db:check` 22/22, vue Aujourd'hui réactive). **Milestone en cours : M4.**
 
 ## 1. Résumé du projet
 
@@ -26,6 +37,7 @@ Objectif : une app de comptage **flexible** où l'utilisateur crée des « secti
 
 - **Vite + React + TypeScript** — build, SPA
 - **Dexie.js** — wrapper IndexedDB (stockage structuré, migrations versionnées, index)
+- **dexie-react-hooks** — lecture réactive de la DB (`useLiveQuery`)
 - **@vite-pwa/vite-pwa** — service worker, manifest, offline
 - **Tailwind CSS** — styling rapide et cohérent
 - **date-fns** — manipulation de dates (locales)
@@ -39,7 +51,7 @@ Objectif : une app de comptage **flexible** où l'utilisateur crée des « secti
 ### Table `sections` (les trackers)
 | Champ | Type | Description |
 |---|---|---|
-| `id` | string (uuid) | clé primaire |
+| `id` | number (auto-incrément) | clé primaire (`++id` Dexie) |
 | `name` | string | « Tractions », « Gainage »… |
 | `type` | `'count' \| 'duration' \| 'quantity'` | type de valeur |
 | `unit` | string? | « reps », « min », « kcal », « h »… |
@@ -59,8 +71,8 @@ Objectif : une app de comptage **flexible** où l'utilisateur crée des « secti
 ### Table `entries`
 | Champ | Type | Description |
 |---|---|---|
-| `id` | string (uuid) | clé primaire |
-| `sectionId` | string | FK → `sections.id` |
+| `id` | number (auto-incrément) | clé primaire (`++id` Dexie) |
+| `sectionId` | number | FK → `sections.id` |
 | `date` | string | `'YYYY-MM-DD'` (date **locale**) |
 | `time` | string? | `'HH:mm'` (horaire) |
 | `value` | number | quantité (en unité de base de la section) |
@@ -68,6 +80,8 @@ Objectif : une app de comptage **flexible** où l'utilisateur crée des « secti
 | `createdAt` | number | timestamp (ms) |
 
 > **Règle d'agrégation** : le total journalier d'une section = somme des `value` de ses entrées du jour. Le modèle est uniforme quel que soit le type de section (plusieurs entrées/jour possibles : ex. tractions matin + soir).
+>
+> **Note d'implémentation (M2)** : les `id` sont des **numéros auto-incrémentés** (`++id` Dexie), pas des uuid — plus simple pour une app monoprofile locale. Voir `src/types/index.ts`.
 
 ### Index Dexie
 - `entries`: `++id`, `sectionId`, `[sectionId+date]`, `date`
@@ -103,7 +117,7 @@ CountingApp/
       ProgressBar.tsx      # jauge de progression
       SectionCard.tsx      # carte section (vue Aujourd'hui)
       EntryForm.tsx        # formulaire d'ajout (valeur + horaire + note)
-      Stopwatch.tsx        # minuteur start/pause/stop
+      Stopwatch.tsx        # minuteur start/stop
       NumberStepper.tsx    # incrément/décrément rapide
       (autres: Modal, EmptyState, TabBar, PeriodSwitch…)
     views/
@@ -128,21 +142,31 @@ CountingApp/
 
 > L'agent de codage doit livrer et valider **chaque milestone avant de passer au suivant**.
 
-### M1 — Scaffold
+### M1 — Scaffold ✅
 Vite + React + TS, Tailwind, @vite-pwa, structure de dossiers, layout de base + barre d'onglets, interface française (i18n), manifest + icônes.
 - ✅ L'app se charge, s'installe (PWA) et est accessible hors ligne.
 
-### M2 — Couche données
+### M2 — Couche données ✅
 Schéma Dexie (`sections`, `entries`), index, versions/migrations, helpers CRUD, seed de données démo.
 - ✅ On peut créer/lire/mettre à jour/supprimer sections et entrées dans la DB, et relancer l'app sans perte.
+- Livré avec `scripts/db-check.mjs` (`npm run db:check`, 22 checks) — à étendre à chaque milestone qui touche la DB.
 
-### M3 — Vue « Aujourd'hui » + ajout d'entrée
+### M3 — Vue « Aujourd'hui » + ajout d'entrée ✅
 Liste des sections avec total du jour ; formulaire d'ajout rapide (valeur + horaire + note), persisté en DB.
 - ✅ Ajouter une entrée met à jour le total du jour en direct.
+- Lecture réactive via `useLiveQuery` (dexie-react-hooks).
 
 ### M4 — Gestion des sections
 Créer / éditer / archiver / supprimer / réordonner ; champs `name`, `type`, `unit`, `icon`, `color`, objectifs.
 - ✅ L'utilisateur définit librement ses propres sections (libre-service).
+
+#### 📌 Rappels issus de la revue M3 (à prendre en compte)
+1. **Cohérence i18n (à faire dans M4)** : certains `aria-label` sont en dur dans le code (« Décrémenter » / « Incrémenter » dans `NumberStepper`, « Navigation principale » dans `TabBar`). Le plan impose que **toute chaîne utilisateur passe par `src/i18n/fr.ts`** → les y déplacer (ex. `fr.a11y.*`).
+2. **Durées : précision sub-minute** : le formulaire rapide (`EntryForm`) fait saisir des **minutes entières** (step 1). Le stockage en secondes est déjà prêt, mais prévoir :
+   - **M6** (édition d'entrée) : permettre de saisir/éditer en **min + sec** (ex. 1 min 30 s) pour les sections `duration`.
+   - **M7** (stopwatch) : le chronométrage donne naturellement les secondes → l'entrée stocke le temps exact (pas d'arrondi à la minute).
+3. **Passe minuit (à traiter en M11)** : dans `TodayView`, `dateLabel` (calculé au chargement du module) et `today` ne se rafraîchissent pas si l'app reste ouverte au-delà de minuit → les « totaux du jour » afficheraient le jour précédent. Corriger en M11 (timer à minuit ou re-calc au retour au foreground, `visibilitychange`).
+4. **UX optionnelle (M4 ou M6)** : pour les sections `count`, ajouter des **valeurs rapides** (chips +5 / +10 / +20) dans `EntryForm` pour éviter de tapoter +19 fois pour « 20 tractions ».
 
 ### M5 — Détail section + Heatmap
 Calcul des totaux journaliers ; composant heatmap type GitHub ; commutateur de période (mois/trimestre/année) ; légende.
@@ -203,5 +227,6 @@ Onboarding/first-run, états vides, accessibilité, dark mode.
 > Impacte M1 (manifest) et M10 (icônes). À respecter dans `vite.config.ts`, `public/icons/`, `index.html`.
 
 ## 10. Statut
-- **Plan complet et entièrement validé** (décisions, data model, milestones, identité).
-- **Prêt à transmettre à l'agent de codage** → réaliser **M1 → M11 dans l'ordre**, valider chaque milestone avant de passer au suivant.
+- **M1, M2, M3 ✅ validés. M4 en cours.**
+- **`PLAN.md` (à la racine du projet) est la source de vérité** — plus de copie dans `.opencode`.
+- Procédure : valider chaque milestone avant de passer au suivant ; consigner les rappels de revue sous le milestone concerné.

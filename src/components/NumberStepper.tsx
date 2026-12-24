@@ -1,3 +1,5 @@
+import { fr } from '../i18n/fr'
+
 interface NumberStepperProps {
   value: number
   onChange: (value: number) => void
@@ -22,7 +24,7 @@ export default function NumberStepper({
     <div className="flex items-center gap-2">
       <button
         type="button"
-        aria-label="Décrémenter"
+        aria-label={fr.a11y.decrement}
         onClick={() => onChange(clamp(value - step))}
         className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 text-xl text-neutral-600 transition-colors active:bg-neutral-100"
       >
@@ -42,7 +44,7 @@ export default function NumberStepper({
       />
       <button
         type="button"
-        aria-label="Incrémenter"
+        aria-label={fr.a11y.increment}
         onClick={() => onChange(clamp(value + step))}
         className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 text-xl text-neutral-600 transition-colors active:bg-neutral-100"
       >

@@ -1,0 +1,370 @@
+import { useState, type FormEvent } from 'react'
+import {
+  countEntriesForSection,
+  createSection,
+  deleteSection,
+  listSections,
+  updateSection,
+} from '../db/dexie'
+import { fr } from '../i18n/fr'
+import type { Section, SectionType } from '../types'
+
+/** Palette de couleurs proposées (défaut = accent de l'app). */
+export const COLOR_PALETTE = [
+  '#10b981',
+  '#0ea5e9',
+  '#6366f1',
+  '#f59e0b',
+  '#ef4444',
+  '#ec4899',
+  '#8b5cf6',
+  '#14b8a6',
+  '#f97316',
+  '#64748b',
+]
+
+/** Émoticônes suggérées (choix libre possible via le champ texte). */
+export const EMOJI_SUGGESTIONS = [
+  '💪',
+  '⏱️',
+  '💧',
+  '🔥',
+  '🏃',
+  '🧘',
+  '📚',
+  '💰',
+  '🍎',
+  '😴',
+  '🎯',
+  '📈',
+]
+
+/** Unité par défaut selon le type. */
+function defaultUnitFor(type: SectionType): string {
+  switch (type) {
+    case 'count':
+      return 'reps'
+    case 'duration':
+      return 'min'
+    case 'quantity':
+      return 'kcal'
+  }
+}
+
+interface SectionFormProps {
+  /** Section existante en mode édition ; undefined = création. */
+  section?: Section
+  onDone: () => void
+}
+
+/**
+ * Formulaire de création / édition de section (PLAN.md §5 « Paramètres », M4).
+ *
+ * Les objectifs des sections `duration` sont saisis en **minutes**
+ * (convertis en secondes, l'unité de base stockée).
+ */
+export default function SectionForm({ section, onDone }: SectionFormProps) {
+  const isEdit = section !== undefined
+  const [name, setName] = useState(section?.name ?? '')
+  const [type, setType] = useState<SectionType>(section?.type ?? 'count')
+  const [unit, setUnit] = useState(section?.unit ?? defaultUnitFor(section?.type ?? 'count'))
+  const [icon, setIcon] = useState(section?.icon ?? '🎯')
+  const [color, setColor] = useState(section?.color ?? COLOR_PALETTE[0])
+
+  // Objectifs saisis en minutes pour `duration`, en valeur directe sinon.
+  const toForm = (goal?: number) =>
+    goal === undefined ? '' : type === 'duration' ? String(Math.round(goal / 60)) : String(goal)
+  const [goalDaily, setGoalDaily] = useState(section ? toForm(section.goalDaily) : '')
+  const [goalWeekly, setGoalWeekly] = useState(section ? toForm(section.goalWeekly) : '')
+  const [goalMonthly, setGoalMonthly] = useState(section ? toForm(section.goalMonthly) : '')
+  const [archived, setArchived] = useState(section?.archived ?? false)
+
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [entryCount, setEntryCount] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const goalSuffix = type === 'duration' ? fr.sectionForm.goalUnitMin : unit || ''
+
+  function changeType(next: SectionType) {
+    if (next === type) return
+    // Si l'unité est la valeur par défaut de l'ancien type, on prend celle du nouveau.
+    if (!unit || unit === defaultUnitFor(type)) {
+      setUnit(defaultUnitFor(next))
+    }
+    setType(next)
+  }
+
+  function goalToBase(formValue: string): number | undefined {
+    if (formValue.trim() === '') return undefined
+    const n = Number(formValue)
+    if (!Number.isFinite(n) || n <= 0) return undefined
+    return type === 'duration' ? Math.round(n * 60) : n
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    const trimmed = name.trim()
+    if (!trimmed) {
+      setError(fr.sectionForm.nameRequired)
+      return
+    }
+    setError(null)
+
+    const data = {
+      name: trimmed,
+      type,
+      unit: unit.trim() || undefined,
+      icon: icon.trim() || undefined,
+      color,
+      goalDaily: goalToBase(goalDaily),
+      goalWeekly: goalToBase(goalWeekly),
+      goalMonthly: goalToBase(goalMonthly),
+      archived,
+    }
+
+    if (isEdit && section) {
+      await updateSection(section.id, data)
+    } else {
+      const all = await listSections(true)
+      const nextSortIndex = all.length === 0 ? 0 : Math.max(...all.map((s) => s.sortIndex)) + 1
+      await createSection({ ...data, sortIndex: nextSortIndex })
+    }
+    onDone()
+  }
+
+  async function onDelete() {
+    if (!section) return
+    if (!confirmDelete) {
+      setConfirmDelete(true)
+      setEntryCount(await countEntriesForSection(section.id))
+      return
+    }
+    await deleteSection(section.id) // cascade sur les entrées (M2)
+    onDone()
+  }
+
+  const typeChanged = isEdit && section !== undefined && section.type !== type
+
+  return (
+    <div className="space-y-5">
+      <header className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-label={fr.a11y.back}
+          onClick={onDone}
+          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full text-2xl text-neutral-500 transition-colors active:bg-neutral-100"
+        >
+          ←
+        </button>
+        <h1 className="text-xl font-bold text-neutral-900">
+          {isEdit ? fr.sectionForm.editTitle : fr.sectionForm.createTitle}
+        </h1>
+      </header>
+
+      <form className="space-y-5" onSubmit={save}>
+        {/* Nom */}
+        <div>
+          <label htmlFor="section-name" className="mb-1 block text-sm font-medium text-neutral-700">
+            {fr.sectionForm.nameLabel}
+          </label>
+          <input
+            id="section-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={fr.sectionForm.namePlaceholder}
+            className="w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-base outline-none focus:border-accent"
+          />
+        </div>
+
+        {/* Type */}
+        <div>
+          <span className="mb-1 block text-sm font-medium text-neutral-700">
+            {fr.sectionForm.typeLabel}
+          </span>
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={fr.sectionForm.typeLabel}>
+            {(Object.keys(fr.types) as SectionType[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="radio"
+                aria-checked={type === t}
+                onClick={() => changeType(t)}
+                className={`rounded-xl border px-2 py-2.5 text-sm font-medium transition-colors ${
+                  type === t
+                    ? 'border-accent bg-accent-soft text-accent-dark'
+                    : 'border-neutral-200 text-neutral-600 active:bg-neutral-50'
+                }`}
+              >
+                {fr.types[t]}
+              </button>
+            ))}
+          </div>
+          {typeChanged && (
+            <p className="mt-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+              {fr.sectionForm.typeChangeWarning}
+            </p>
+          )}
+        </div>
+
+        {/* Unité */}
+        <div>
+          <label htmlFor="section-unit" className="mb-1 block text-sm font-medium text-neutral-700">
+            {fr.sectionForm.unitLabel}
+          </label>
+          <input
+            id="section-unit"
+            type="text"
+            value={unit}
+            onChange={(e) => setUnit(e.target.value)}
+            placeholder={fr.sectionForm.unitPlaceholder}
+            className="w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-base outline-none focus:border-accent"
+          />
+        </div>
+
+        {/* Icône */}
+        <div>
+          <span className="mb-1 block text-sm font-medium text-neutral-700">
+            {fr.sectionForm.iconLabel}
+          </span>
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {EMOJI_SUGGESTIONS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                aria-label={emoji}
+                onClick={() => setIcon(emoji)}
+                className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl transition-colors ${
+                  icon === emoji ? 'bg-accent-soft ring-2 ring-accent' : 'bg-neutral-50 active:bg-neutral-100'
+                }`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+          <input
+            type="text"
+            value={icon}
+            onChange={(e) => setIcon(e.target.value)}
+            aria-label={fr.sectionForm.iconLabel}
+            className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-center text-lg outline-none focus:border-accent"
+          />
+        </div>
+
+        {/* Couleur */}
+        <div>
+          <span className="mb-1 block text-sm font-medium text-neutral-700">
+            {fr.sectionForm.colorLabel}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {COLOR_PALETTE.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={`${fr.sectionForm.colorLabel} ${c}`}
+                onClick={() => setColor(c)}
+                className="h-9 w-9 rounded-full transition-transform"
+                style={{
+                  background: c,
+                  outline: color === c ? `2px solid #171717` : 'none',
+                  outlineOffset: 2,
+                  transform: color === c ? 'scale(1.08)' : undefined,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Objectifs */}
+        <div>
+          <span className="mb-1 block text-sm font-medium text-neutral-700">
+            {fr.sectionForm.goalsLabel}
+          </span>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                [fr.sectionForm.goalDaily, goalDaily, setGoalDaily],
+                [fr.sectionForm.goalWeekly, goalWeekly, setGoalWeekly],
+                [fr.sectionForm.goalMonthly, goalMonthly, setGoalMonthly],
+              ] as const
+            ).map(([label, value, setter]) => (
+              <div key={label}>
+                <span className="mb-1 block text-xs text-neutral-500">{label}</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="any"
+                  value={value}
+                  onChange={(e) => setter(e.target.value)}
+                  placeholder="—"
+                  aria-label={label}
+                  className="w-full rounded-xl border border-neutral-200 px-2 py-2.5 text-center text-base outline-none focus:border-accent"
+                />
+                {goalSuffix && (
+                  <span className="block pt-0.5 text-center text-[11px] text-neutral-400">
+                    {goalSuffix}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-neutral-400">{fr.sectionForm.goalNoGoal}</p>
+        </div>
+
+        {/* Archivage (édition uniquement) */}
+        {isEdit && (
+          <label className="flex items-start gap-3 rounded-xl bg-neutral-50 p-3">
+            <input
+              type="checkbox"
+              checked={archived}
+              onChange={(e) => setArchived(e.target.checked)}
+              className="mt-0.5 h-5 w-5 accent-accent"
+            />
+            <span>
+              <span className="block text-sm font-medium text-neutral-800">
+                {fr.sectionForm.archivedLabel}
+              </span>
+              <span className="block text-xs text-neutral-500">{fr.sectionForm.archivedHint}</span>
+            </span>
+          </label>
+        )}
+
+        {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onDone}
+            className="flex-1 rounded-xl border border-neutral-200 py-3 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-50"
+          >
+            {fr.common.cancel}
+          </button>
+          <button
+            type="submit"
+            className="flex-1 rounded-xl bg-accent py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-dark"
+          >
+            {isEdit ? fr.common.save : fr.common.create}
+          </button>
+        </div>
+      </form>
+
+      {/* Suppression (édition uniquement) */}
+      {isEdit && (
+        <button
+          type="button"
+          onClick={() => void onDelete()}
+          className={`w-full rounded-xl border py-3 text-sm font-semibold transition-colors ${
+            confirmDelete
+              ? 'border-red-600 bg-red-600 text-white'
+              : 'border-red-200 text-red-600 active:bg-red-50'
+          }`}
+        >
+          {confirmDelete
+            ? fr.sectionForm.deleteConfirm(entryCount ?? 0)
+            : fr.sectionForm.delete}
+        </button>
+      )}
+    </div>
+  )
+}

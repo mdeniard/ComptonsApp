@@ -32,6 +32,7 @@ export default function EntryForm({ section, date, onSave, onCancel }: EntryForm
 
   const [minutes, setMinutes] = useState(isDuration ? 5 : 1)
   const [value, setValue] = useState(!isDuration ? 1 : 0)
+  const isCount = section.type === 'count'
   const [time, setTime] = useState(nowHHmm())
   const [note, setNote] = useState('')
 
@@ -66,6 +67,22 @@ export default function EntryForm({ section, date, onSave, onCancel }: EntryForm
           min={0}
           suffix={suffix}
         />
+        {/* Valeurs rapides (rappel de revue M3) : éviter de tapoter +19 fois pour « 20 tractions ». */}
+        {isCount && (
+          <div className="mt-2 flex items-center gap-2">
+            <span className="text-xs text-neutral-400">{fr.today.form.quickValues}</span>
+            {[5, 10, 20].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setValue((v) => v + n)}
+                className="rounded-full border border-neutral-200 px-3 py-1 text-sm font-medium text-neutral-600 transition-colors active:bg-accent-soft active:text-accent-dark"
+              >
+                +{n}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex gap-3">
