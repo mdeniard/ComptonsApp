@@ -57,7 +57,9 @@ export default function SettingsView() {
           </h2>
           {sections !== undefined && sections.length > 0 && (
             <span className="text-xs text-neutral-400">
-              {sections.filter((s) => !s.archived).length} active(s)
+              {fr.settings.sections.activeCount(
+                sections.filter((s) => !s.archived).length,
+              )}
             </span>
           )}
         </div>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import TabBar from './components/TabBar'
 import { useStore } from './store/useStore'
+import SectionDetailView from './views/SectionDetailView'
 import SettingsView from './views/SettingsView'
 import TodayView from './views/TodayView'
 
@@ -15,8 +16,7 @@ function App() {
 
   let content: ReactNode
   if (selectedSectionId !== null) {
-    // M5 : <SectionDetailView sectionId={selectedSectionId} />
-    content = <TodayView />
+    content = <SectionDetailView sectionId={selectedSectionId} />
   } else {
     content = tab === 'today' ? <TodayView /> : <SettingsView />
   }

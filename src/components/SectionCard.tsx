@@ -3,6 +3,7 @@ import { addEntry } from '../db/dexie'
 import { fr } from '../i18n/fr'
 import { todayISO } from '../lib/dates'
 import { formatSectionValue } from '../lib/format'
+import { useStore } from '../store/useStore'
 import type { Section } from '../types'
 import EntryForm from './EntryForm'
 import ProgressBar from './ProgressBar'
@@ -19,6 +20,7 @@ interface SectionCardProps {
  */
 export default function SectionCard({ section, dayTotal }: SectionCardProps) {
   const [formOpen, setFormOpen] = useState(false)
+  const openSection = useStore((s) => s.openSection)
   const today = todayISO()
   const goal = section.goalDaily
   const reached = goal != null && goal > 0 && dayTotal >= goal
@@ -26,29 +28,37 @@ export default function SectionCard({ section, dayTotal }: SectionCardProps) {
   return (
     <article className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-3">
-        <span className="text-3xl" aria-hidden="true">
-          {section.icon ?? '🔢'}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold text-neutral-900">{section.name}</h3>
-          {goal != null && goal > 0 && (
-            <p className="text-xs text-neutral-400">
-              {fr.today.goalLabel} : {formatSectionValue(section.type, goal, section.unit)}
-            </p>
-          )}
-        </div>
-        <div className="text-right">
-          <div className="text-lg font-bold text-neutral-900">
-            {dayTotal > 0
-              ? formatSectionValue(section.type, dayTotal, section.unit)
-              : fr.today.noEntryToday}
+        {/* Touche sur la carte → détail de la section (M5) */}
+        <button
+          type="button"
+          onClick={() => openSection(section.id)}
+          aria-label={`${fr.today.viewDetail} ${section.name}`}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left transition-colors active:bg-neutral-50"
+        >
+          <span className="text-3xl" aria-hidden="true">
+            {section.icon ?? '🔢'}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate font-semibold text-neutral-900">{section.name}</h3>
+            {goal != null && goal > 0 && (
+              <p className="text-xs text-neutral-400">
+                {fr.today.goalLabel} : {formatSectionValue(section.type, goal, section.unit)}
+              </p>
+            )}
           </div>
-          {reached && (
-            <div className="text-xs font-medium text-accent-dark">
-              {fr.today.goalReached} ✓
+          <div className="shrink-0 text-right">
+            <div className="text-lg font-bold text-neutral-900">
+              {dayTotal > 0
+                ? formatSectionValue(section.type, dayTotal, section.unit)
+                : fr.today.noEntryToday}
             </div>
-          )}
-        </div>
+            {reached && (
+              <div className="text-xs font-medium text-accent-dark">
+                {fr.today.goalReached} ✓
+              </div>
+            )}
+          </div>
+        </button>
         <button
           type="button"
           aria-label={`${fr.today.add} : ${section.name}`}

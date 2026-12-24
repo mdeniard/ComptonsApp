@@ -172,6 +172,11 @@ Créer / éditer / archiver / supprimer / réordonner ; champs `name`, `type`, `
 Calcul des totaux journaliers ; composant heatmap type GitHub ; commutateur de période (mois/trimestre/année) ; légende.
 - ✅ Heatmap fidèle, lisible et performante.
 
+
+#### 📌 Rappels issus de la revue M4 (à prendre en compte)
+1. **Fuite i18n (petite correction)** : dans SettingsView, le compteur de sections actives affiche « N active(s) » en dur et en anglais → à déplacer dans fr.ts (ex. settings.sections.activeCount : (n) => « N section(s) active(s) »), en français. À faire dans M5 ou M11.
+2. **Réordonnancement — cas limite (optionnel, à traiter en M11)** : la liste Paramètres mélange sections actives + archivées ; « descendre » la dernière section active échange sa position avec la première archivée → aucun effet visible dans « Aujourd'hui ». Suggestion : désactiver le bouton « descendre » pour la dernière section active.
+
 ### M6 — Historique des entrées
 Liste chronologique des entrées d'une section, groupée par jour ; édition/suppression d'une entrée.
 - ✅ Historique complet et modifiable.

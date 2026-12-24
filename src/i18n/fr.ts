@@ -29,12 +29,35 @@ export const fr = {
     quantity: 'Quantité',
   },
 
+  /** Périodes du commutateur de la heatmap. */
+  periods: {
+    month: 'Mois',
+    quarter: 'Trimestre',
+    year: 'Année',
+  },
+
+  heatmap: {
+    gridLabel: 'Historique sous forme de heatmap',
+    less: 'Moins',
+    more: 'Plus',
+    goalReached: 'Objectif atteint',
+    goalLegend: 'Objectif du jour atteint',
+    total: 'Total',
+    selectedDay: 'Jour sélectionné',
+    noValue: 'Aucune valeur',
+  },
+
+  sectionDetail: {
+    notFound: 'Section introuvable.',
+  },
+
   today: {
     title: "Aujourd'hui",
     goalLabel: 'Objectif du jour',
     goalReached: 'Objectif atteint',
     noEntryToday: 'Aucune entrée',
     add: 'Ajouter',
+    viewDetail: 'Voir le détail de',
     form: {
       valueLabel: 'Valeur',
       durationLabel: 'Durée (minutes)',
@@ -57,6 +80,7 @@ export const fr = {
       empty: 'Aucune section pour l’instant.',
       add: 'Nouvelle section',
       archived: 'Archivée',
+      activeCount: (n: number) => (n === 1 ? '1 section active' : `${n} sections actives`),
       moveUp: 'Monter la section',
       moveDown: 'Descendre la section',
       editHint: 'Toucher une section pour la modifier',
