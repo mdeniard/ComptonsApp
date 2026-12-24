@@ -191,6 +191,11 @@ Liste chronologique des entrées d'une section, groupée par jour ; édition/sup
 Minuteur start/pause/stop pour les sections `duration` ; le temps écoulé devient une entrée (en secondes).
 - ✅ Gainage / temps de travail chronométrables.
 
+
+#### 📌 Rappels issus de la revue M6 (mineurs, à traiter au fil de l'eau)
+1. **Ordre des entrées dans un jour** : dans HistoryList, les entrées d'un même jour s'affichent par ordre d'ajout (id décroissant) et non par horaire. Suggestion (M7 ou M11) : trier chaque groupe de jour par `time` croissant (ordre chronologique de la journée) quand l'horaire existe.
+2. **Historique complet en mémoire** : la vue détail charge TOUTES les entrées de la section (`where('sectionId').toArray()`). Correct pour la v1, mais à terme (années de saisie quotidienne → milliers de lignes) prévoir en M11 une pagination (« Charger plus ») ou un plafonnement.
+
 ### M8 — Stats & objectifs
 Total, moyenne, record (meilleur jour), série en cours (streak) ; jauges de progression jour/semaine/mois.
 - ✅ Suivi + objectifs visuels.

@@ -28,12 +28,22 @@ export default function HistoryList({ section, entries }: HistoryListProps) {
   const [confirmId, setConfirmId] = useState<number | null>(null)
 
   // Groupement par jour (l'ordre des entrées est déjà décroissant).
+  // Revue M6 n°1 : à l'intérieur d'un jour, tri par horaire croissant
+  // (ordre chronologique de la journée) quand l'horaire existe.
   const groups = useMemo(() => {
     const map = new Map<string, Entry[]>()
     for (const e of entries) {
       const list = map.get(e.date)
       if (list) list.push(e)
       else map.set(e.date, [e])
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => {
+        const ta = a.time ?? '99:99'
+        const tb = b.time ?? '99:99'
+        if (ta !== tb) return ta < tb ? -1 : 1
+        return a.id - b.id
+      })
     }
     return [...map.entries()]
   }, [entries])

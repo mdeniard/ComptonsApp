@@ -3,9 +3,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import EntryForm from '../components/EntryForm'
 import Heatmap from '../components/Heatmap'
 import HistoryList from '../components/HistoryList'
+import Stopwatch from '../components/Stopwatch'
 import { addEntry, db, entriesForSectionRange, getSection } from '../db/dexie'
 import { fr } from '../i18n/fr'
-import { todayISO } from '../lib/dates'
+import { nowHHmm, todayISO } from '../lib/dates'
 import {
   buildHeatmapDays,
   goalMarkerColor,
@@ -32,6 +33,7 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   const [period, setPeriod] = useState<Period>('year')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
+  const [stopwatchOpen, setStopwatchOpen] = useState(false)
 
   const section = useLiveQuery(async () => (await getSection(sectionId)) ?? null, [sectionId])
   const today = todayISO()
@@ -159,14 +161,48 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
       <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="font-semibold text-neutral-900">{fr.history.title}</h2>
-          <button
-            type="button"
-            onClick={() => setAddOpen(true)}
-            className="rounded-full bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-dark transition-colors active:bg-accent active:text-white"
-          >
-            + {fr.history.addEntry}
-          </button>
+          <div className="flex gap-2">
+            {section.type === 'duration' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStopwatchOpen((o) => !o)
+                  setAddOpen(false)
+                }}
+                className="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-neutral-700 transition-colors active:bg-neutral-200"
+              >
+                ⏱ {fr.stopwatch.title}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setAddOpen((o) => !o)
+                setStopwatchOpen(false)
+              }}
+              className="rounded-full bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-dark transition-colors active:bg-accent active:text-white"
+            >
+              + {fr.history.addEntry}
+            </button>
+          </div>
         </div>
+
+        {stopwatchOpen && (
+          <div className="mb-3">
+            <Stopwatch
+              onComplete={(seconds) => {
+                void addEntry({
+                  sectionId,
+                  date: today,
+                  time: nowHHmm(),
+                  value: seconds, // secondes exactes (rappel revue M3)
+                })
+                setStopwatchOpen(false)
+              }}
+              onCancel={() => setStopwatchOpen(false)}
+            />
+          </div>
+        )}
 
         {addOpen && (
           <div className="mb-3">

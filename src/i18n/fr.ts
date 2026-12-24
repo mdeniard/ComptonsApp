@@ -51,6 +51,17 @@ export const fr = {
     notFound: 'Section introuvable.',
   },
 
+  stopwatch: {
+    title: 'Chronomètre',
+    start: 'Démarrer',
+    pause: 'Pause',
+    resume: 'Reprendre',
+    stop: 'Stopper',
+    reset: 'Réinitialiser',
+    cancel: 'Annuler',
+    hint: 'Le temps écoulé sera enregistré comme une entrée (secondes exactes).',
+  },
+
   history: {
     title: 'Historique',
     empty: 'Aucune entrée pour cette section.',
