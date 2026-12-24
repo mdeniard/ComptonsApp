@@ -147,5 +147,50 @@ check('données intactes après réouverture', tAfter !== undefined && (await db
 await db2.close()
 
 /* ------------------------------------------------------------------ */
-console.log(`\n${fail === 0 ? '✅' : '❌'} M2 db-check : ${pass} OK, ${fail} échec(s)`)
+console.log('\n7. M9 : export JSON + import (fusion / remplacement)')
+const exp = await import(join(here, '../src/lib/exportImport.ts'))
+const { buildBackupText, parseBackup, importBackup } = exp
+await db.open() // réouverture de l'instance après le test « relance » (§6)
+
+// Round-trip : export de la base courante → validation
+const [secDump, entDump] = await Promise.all([db.sections.toArray(), db.entries.toArray()])
+const backup = parseBackup(buildBackupText(secDump, entDump, new Date().toISOString()))
+check('export → parse : 3 sections, 2 entrées', backup.sections.length === 3 && backup.entries.length === 2)
+
+// — Fusion : 1 section nouvelle + 1 existante (objectif modifié) + entrées modifiées
+const tractions = backup.sections.find((s) => s.name === 'Tractions')
+const merged = {
+  app: 'comptons',
+  version: 1,
+  exportedAt: '',
+  sections: [
+    { id: 42, name: 'Importée', type: 'count', sortIndex: 10, archived: false, createdAt: 1, updatedAt: 1 },
+    { ...tractions, goalDaily: 40 },
+  ],
+  entries: backup.entries.map((e) => ({ ...e, value: e.value + 100 })),
+}
+const sum1 = await importBackup(merged, 'merge')
+check('fusion : 1 section ajoutée, 1 mise à jour', sum1.sectionsAdded === 1 && sum1.sectionsUpdated === 1)
+check('fusion : 2 entrées mises à jour, 0 ajoutée', sum1.entriesUpdated === 2 && sum1.entriesAdded === 0)
+check('fusion : 4 sections (3 + « Importée »)', (await db.sections.count()) === 4)
+check('fusion : valeur mise à jour (+100)', (await db.entries.get(backup.entries[0].id))?.value === backup.entries[0].value + 100)
+check('fusion : section « Importée » présente', (await db.sections.get(42))?.name === 'Importée')
+check('fusion : objectif de « Tractions » mis à jour', (await db.sections.get(tractions.id))?.goalDaily === 40)
+
+// — Remplacement : 1 section + 1 entrée seulement
+const small = {
+  app: 'comptons',
+  version: 1,
+  exportedAt: '',
+  sections: [{ id: 7, name: 'Seule', type: 'duration', sortIndex: 0, archived: false, createdAt: 1, updatedAt: 1 }],
+  entries: [{ id: 70, sectionId: 7, date: today, time: '09:00', value: 120, createdAt: 1 }],
+}
+const sum2 = await importBackup(small, 'replace')
+check('remplacement : résumé (1/1 ajoutée, 0/0 mise à jour)', sum2.sectionsAdded === 1 && sum2.entriesAdded === 1 && sum2.sectionsUpdated === 0 && sum2.entriesUpdated === 0)
+check('remplacement : base réduite à 1 section, 1 entrée', (await db.sections.count()) === 1 && (await db.entries.count()) === 1)
+check('remplacement : FK entrée → section', (await db.entries.get(70))?.sectionId === 7)
+await db.close()
+
+/* ------------------------------------------------------------------ */
+console.log(`\n${fail === 0 ? '✅' : '❌'} db-check : ${pass} OK, ${fail} échec(s)`)
 process.exit(fail === 0 ? 0 : 1)

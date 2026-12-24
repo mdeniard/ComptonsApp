@@ -1,0 +1,211 @@
+import { useRef, useState, type ChangeEvent } from 'react'
+import { fr } from '../i18n/fr'
+import { todayISO } from '../lib/dates'
+import {
+  buildBackupJSON,
+  buildCSV,
+  importBackup,
+  parseBackup,
+  type ComptonsBackup,
+  type ImportMode,
+} from '../lib/exportImport'
+
+const exportedDateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' })
+
+/**
+ * Carte « Données » (paramètres, PLAN.md §6-M9) :
+ * export JSON (backup complet), export CSV (entrées),
+ * import JSON avec validation (fusion / remplacement).
+ */
+export default function BackupCard() {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [pending, setPending] = useState<ComptonsBackup | null>(null)
+  const [mode, setMode] = useState<ImportMode>('merge')
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  function download(filename: string, content: string, mime: string) {
+    const blob = new Blob([content], { type: mime })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  async function onExportJSON() {
+    const text = await buildBackupJSON()
+    download(`comptons-backup-${todayISO()}.json`, text, 'application/json')
+  }
+
+  async function onExportCSV() {
+    const text = await buildCSV()
+    download(`comptons-entrees-${todayISO()}.csv`, text, 'text/csv;charset=utf-8')
+  }
+
+  async function onFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // permet de réimporter le même fichier
+    if (!file) return
+    try {
+      const backup = parseBackup(await file.text())
+      setPending(backup)
+      setMode('merge')
+      setError(null)
+      setSuccess(null)
+    } catch (err) {
+      setPending(null)
+      setSuccess(null)
+      setError(err instanceof Error ? err.message : fr.data.fileReadError)
+    }
+  }
+
+  async function onConfirmImport() {
+    if (!pending || busy) return
+    setBusy(true)
+    try {
+      const s = await importBackup(pending, mode)
+      setSuccess(
+        fr.data.importSuccess(
+          `${fr.data.sectionsCount(s.sectionsAdded + s.sectionsUpdated)}, ${fr.data.entriesCount(
+            s.entriesAdded + s.entriesUpdated,
+          )}`,
+        ),
+      )
+      setPending(null)
+    } catch {
+      setError(fr.data.importFailed)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const exportedDate =
+    pending && !Number.isNaN(Date.parse(pending.exportedAt))
+      ? exportedDateFormat.format(new Date(pending.exportedAt))
+      : null
+
+  return (
+    <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+      {/* Export */}
+      <div className="grid grid-cols-1 gap-2">
+        <button
+          type="button"
+          onClick={() => void onExportJSON()}
+          className="w-full rounded-xl bg-accent-soft px-3 py-2.5 text-left text-sm font-semibold text-accent-dark transition-colors active:bg-accent active:text-white"
+        >
+          ⬇ {fr.data.exportJson}
+        </button>
+        <button
+          type="button"
+          onClick={() => void onExportCSV()}
+          className="w-full rounded-xl bg-neutral-100 px-3 py-2.5 text-left text-sm font-semibold text-neutral-700 transition-colors active:bg-neutral-200"
+        >
+          ⬇ {fr.data.exportCsv}
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-neutral-400">{fr.data.exportHint}</p>
+
+      <div className="my-3 border-t border-neutral-100" />
+
+      {/* Import */}
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={(e) => void onFileChange(e)}
+      />
+      <button
+        type="button"
+        onClick={() => fileRef.current?.click()}
+        className="w-full rounded-xl bg-neutral-100 px-3 py-2.5 text-left text-sm font-semibold text-neutral-700 transition-colors active:bg-neutral-200"
+      >
+        ⬆ {fr.data.importBtn}
+      </button>
+
+      {error && (
+        <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {success && (
+        <p role="status" className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+          {success}
+        </p>
+      )}
+
+      {pending && (
+        <div className="mt-3 space-y-3 rounded-xl bg-neutral-50 p-3">
+          <p className="text-sm font-semibold text-neutral-800">{fr.data.importReview}</p>
+          <p className="text-xs text-neutral-500">
+            {fr.data.sectionsCount(pending.sections.length)} ·{' '}
+            {fr.data.entriesCount(pending.entries.length)}
+            {exportedDate && ` · ${fr.data.exportedAt} ${exportedDate}`}
+          </p>
+
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-xs font-medium text-neutral-600">{fr.data.modeLabel}</legend>
+            <label className="flex cursor-pointer items-start gap-2">
+              <input
+                type="radio"
+                name="import-mode"
+                className="mt-0.5 accent-accent"
+                checked={mode === 'merge'}
+                onChange={() => setMode('merge')}
+              />
+              <span>
+                <span className="block text-sm font-medium text-neutral-800">{fr.data.modeMerge}</span>
+                <span className="block text-xs text-neutral-500">{fr.data.modeMergeHint}</span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-2">
+              <input
+                type="radio"
+                name="import-mode"
+                className="mt-0.5 accent-accent"
+                checked={mode === 'replace'}
+                onChange={() => setMode('replace')}
+              />
+              <span>
+                <span className="block text-sm font-medium text-neutral-800">{fr.data.modeReplace}</span>
+                <span className="block text-xs text-neutral-500">{fr.data.modeReplaceHint}</span>
+              </span>
+            </label>
+          </fieldset>
+
+          {mode === 'replace' && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              ⚠️ {fr.data.replaceWarning}
+            </p>
+          )}
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setPending(null)}
+              className="flex-1 rounded-xl border border-neutral-200 py-2 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-100 disabled:opacity-50"
+            >
+              {fr.common.cancel}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void onConfirmImport()}
+              className={`flex-1 rounded-xl py-2 text-sm font-semibold text-white transition-colors disabled:opacity-50 ${
+                mode === 'replace' ? 'bg-red-600 hover:bg-red-500' : 'bg-accent hover:bg-accent-dark'
+              }`}
+            >
+              {fr.data.importConfirm}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

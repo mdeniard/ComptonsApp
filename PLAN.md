@@ -209,6 +209,10 @@ Total, moyenne, record (meilleur jour), série en cours (streak) ; jauges de pro
 Export JSON (backup complet : sections + entries) + export CSV (entrées) ; import JSON (fusion/replace) avec validation.
 - ✅ Sauvegarde et migration d'appareil possibles.
 
+
+#### 📌 Rappels issus de la revue M8 (mineur, à traiter au fil de l'eau)
+1. **Pluriel de la série** : « 1 jours d'affilée » est affiché quand la série vaut 1 → faire fr.stats.streakHint en fonction de n (ex. (n) => n === 1 ? '1 jour d'affilée' : `${n} jours d'affilée`) ou afficher « Série : N » + libellé fixe.
+
 ### M10 — Polish PWA
 Manifest, icônes, offline, prompt d'installation, meta iOS (viewport-fit, apple-touch-icon, display standalone), safe-area.
 - ✅ App installable et offline impeccable sur iPhone.

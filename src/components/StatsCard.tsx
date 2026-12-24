@@ -57,7 +57,7 @@ export default function StatsCard({ section, stats, streak, period }: StatsCardP
               : fr.stats.recordHint
           }
         />
-        <Tile label={fr.stats.streak} value={String(streak)} hint={fr.stats.streakHint} />
+        <Tile label={fr.stats.streak} value={fr.stats.streakValue(streak)} hint={fr.stats.streakHint} />
       </dl>
     </section>
   )

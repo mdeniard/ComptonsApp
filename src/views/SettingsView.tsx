@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import BackupCard from '../components/BackupCard'
 import EmptyState from '../components/EmptyState'
 import SectionForm from '../components/SectionForm'
 import { listSections, setSectionOrder } from '../db/dexie'
@@ -10,9 +11,9 @@ import type { Section } from '../types'
 type Editing = { id: number } | 'new' | null
 
 /**
- * Vue « Paramètres » (PLAN.md §5, M4) :
+ * Vue « Paramètres » (PLAN.md §5, M4 + M9) :
  * gestion libre des sections (créer / éditer / archiver / supprimer / réordonner),
- * à propos. L'export/import arrive au M9.
+ * export / import des données (M9), à propos.
  */
 export default function SettingsView() {
   const [editing, setEditing] = useState<Editing>(null)
@@ -94,6 +95,13 @@ export default function SettingsView() {
         >
           + {fr.settings.sections.add}
         </button>
+      </section>
+
+      <section>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-400">
+          {fr.data.title}
+        </h2>
+        <BackupCard />
       </section>
 
       <section>

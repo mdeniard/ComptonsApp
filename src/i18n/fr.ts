@@ -60,7 +60,8 @@ export const fr = {
     record: 'Record',
     recordHint: 'meilleur jour',
     streak: 'Série en cours',
-    streakHint: 'jours d’affilée',
+    streakValue: (n: number) => (n === 1 ? '1 jour' : `${n} jours`),
+    streakHint: 'd’affilée',
   },
 
   /** Jauges d’objectifs jour / semaine / mois (détail section, M8). */
@@ -71,6 +72,30 @@ export const fr = {
     month: 'Mois',
     none: 'Aucun objectif défini pour cette section.',
     reached: 'Atteint',
+  },
+
+  /** Données : export / import (paramètres, M9). */
+  data: {
+    title: 'Données',
+    exportJson: 'Exporter le backup (JSON)',
+    exportCsv: 'Exporter les entrées (CSV)',
+    exportHint:
+      'Le backup JSON contient sections + entrées. Le CSV s’ouvre dans Excel ou Numbers (une ligne par entrée).',
+    importBtn: 'Importer un backup (JSON)',
+    importReview: 'Importer ce backup ?',
+    sectionsCount: (n: number) => (n === 1 ? '1 section' : `${n} sections`),
+    entriesCount: (n: number) => (n === 1 ? '1 entrée' : `${n} entrées`),
+    exportedAt: 'Exporté le',
+    modeLabel: 'Mode d’import',
+    modeMerge: 'Fusionner',
+    modeMergeHint: 'Conserve les données actuelles : celles du backup sont ajoutées ou mises à jour.',
+    modeReplace: 'Remplacer',
+    modeReplaceHint: 'Efface toutes les données actuelles, puis restaure celles du backup.',
+    replaceWarning: 'Attention : les données actuelles seront définitivement effacées.',
+    importConfirm: 'Confirmer l’import',
+    importSuccess: (what: string) => `Import réussi : ${what}.`,
+    importFailed: 'L’import a échoué. Aucune donnée n’a été modifiée.',
+    fileReadError: 'Impossible de lire ce fichier.',
   },
 
   stopwatch: {
