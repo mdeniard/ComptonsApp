@@ -90,27 +90,27 @@ export default function BackupCard() {
       : null
 
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
       {/* Export */}
       <div className="grid grid-cols-1 gap-2">
         <button
           type="button"
           onClick={() => void onExportJSON()}
-          className="w-full rounded-xl bg-accent-soft px-3 py-2.5 text-left text-sm font-semibold text-accent-dark transition-colors active:bg-accent active:text-white"
+          className="w-full rounded-xl bg-accent-soft px-3 py-2.5 text-left text-sm font-semibold text-accent-dark transition-colors active:bg-accent active:text-white dark:bg-accent/15 dark:text-accent dark:active:bg-accent dark:active:text-white"
         >
           ⬇ {fr.data.exportJson}
         </button>
         <button
           type="button"
           onClick={() => void onExportCSV()}
-          className="w-full rounded-xl bg-neutral-100 px-3 py-2.5 text-left text-sm font-semibold text-neutral-700 transition-colors active:bg-neutral-200"
+          className="w-full rounded-xl bg-neutral-100 px-3 py-2.5 text-left text-sm font-semibold text-neutral-700 transition-colors active:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-200 dark:active:bg-neutral-700"
         >
           ⬇ {fr.data.exportCsv}
         </button>
       </div>
-      <p className="mt-2 text-xs text-neutral-400">{fr.data.exportHint}</p>
+      <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">{fr.data.exportHint}</p>
 
-      <div className="my-3 border-t border-neutral-100" />
+      <div className="my-3 border-t border-neutral-100 dark:border-neutral-800" />
 
       {/* Import */}
       <input
@@ -123,33 +123,37 @@ export default function BackupCard() {
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className="w-full rounded-xl bg-neutral-100 px-3 py-2.5 text-left text-sm font-semibold text-neutral-700 transition-colors active:bg-neutral-200"
+        className="w-full rounded-xl bg-neutral-100 px-3 py-2.5 text-left text-sm font-semibold text-neutral-700 transition-colors active:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-200 dark:active:bg-neutral-700"
       >
         ⬆ {fr.data.importBtn}
       </button>
 
       {error && (
-        <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
           {error}
         </p>
       )}
       {success && (
-        <p role="status" className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <p role="status" className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
           {success}
         </p>
       )}
 
       {pending && (
-        <div className="mt-3 space-y-3 rounded-xl bg-neutral-50 p-3">
-          <p className="text-sm font-semibold text-neutral-800">{fr.data.importReview}</p>
-          <p className="text-xs text-neutral-500">
+        <div className="mt-3 space-y-3 rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+          <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">
+            {fr.data.importReview}
+          </p>
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             {fr.data.sectionsCount(pending.sections.length)} ·{' '}
             {fr.data.entriesCount(pending.entries.length)}
             {exportedDate && ` · ${fr.data.exportedAt} ${exportedDate}`}
           </p>
 
           <fieldset className="space-y-2">
-            <legend className="mb-1 text-xs font-medium text-neutral-600">{fr.data.modeLabel}</legend>
+            <legend className="mb-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+              {fr.data.modeLabel}
+            </legend>
             <label className="flex cursor-pointer items-start gap-2">
               <input
                 type="radio"
@@ -159,8 +163,12 @@ export default function BackupCard() {
                 onChange={() => setMode('merge')}
               />
               <span>
-                <span className="block text-sm font-medium text-neutral-800">{fr.data.modeMerge}</span>
-                <span className="block text-xs text-neutral-500">{fr.data.modeMergeHint}</span>
+                <span className="block text-sm font-medium text-neutral-800 dark:text-neutral-100">
+                  {fr.data.modeMerge}
+                </span>
+                <span className="block text-xs text-neutral-500 dark:text-neutral-400">
+                  {fr.data.modeMergeHint}
+                </span>
               </span>
             </label>
             <label className="flex cursor-pointer items-start gap-2">
@@ -172,14 +180,18 @@ export default function BackupCard() {
                 onChange={() => setMode('replace')}
               />
               <span>
-                <span className="block text-sm font-medium text-neutral-800">{fr.data.modeReplace}</span>
-                <span className="block text-xs text-neutral-500">{fr.data.modeReplaceHint}</span>
+                <span className="block text-sm font-medium text-neutral-800 dark:text-neutral-100">
+                  {fr.data.modeReplace}
+                </span>
+                <span className="block text-xs text-neutral-500 dark:text-neutral-400">
+                  {fr.data.modeReplaceHint}
+                </span>
               </span>
             </label>
           </fieldset>
 
           {mode === 'replace' && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-300">
               ⚠️ {fr.data.replaceWarning}
             </p>
           )}
@@ -189,7 +201,7 @@ export default function BackupCard() {
               type="button"
               disabled={busy}
               onClick={() => setPending(null)}
-              className="flex-1 rounded-xl border border-neutral-200 py-2 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-100 disabled:opacity-50"
+              className="flex-1 rounded-xl border border-neutral-200 py-2 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-neutral-700"
             >
               {fr.common.cancel}
             </button>

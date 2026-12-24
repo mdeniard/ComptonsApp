@@ -2,15 +2,15 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import EmptyState from '../components/EmptyState'
 import SectionCard from '../components/SectionCard'
 import { listSections, db } from '../db/dexie'
+import { useToday } from '../hooks/useToday'
 import { fr } from '../i18n/fr'
-import { todayISO } from '../lib/dates'
 import { useStore } from '../store/useStore'
 
-const dateLabel = new Intl.DateTimeFormat('fr-FR', {
+const dayFormat = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
-}).format(new Date())
+})
 
 /**
  * Vue « Aujourd'hui » (PLAN.md §5, M3).
@@ -18,10 +18,15 @@ const dateLabel = new Intl.DateTimeFormat('fr-FR', {
  * Les lectures passent par `useLiveQuery` (dexie-react-hooks) : chaque
  * écriture dans IndexedDB (ajout d'entrée, seed, modification…) ré-exécute
  * automatiquement les requêtes et met à jour l'UI en direct.
+ *
+ * M11 (revue M3 « passe minuit ») : `useToday()` met à jour la date à minuit
+ * et au retour au premier plan — le libellé du jour et les totaux ne
+ * s'enlisent pas si l'app reste ouverte après minuit.
  */
 export default function TodayView() {
   const goSettings = useStore((s) => s.goSettings)
-  const today = todayISO()
+  const today = useToday()
+  const dateLabel = dayFormat.format(new Date(today + 'T00:00:00'))
 
   // Sections actives (non archivées), triées — réactif (seed inclus).
   const sections = useLiveQuery(() => listSections(), [])
@@ -41,12 +46,14 @@ export default function TodayView() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-neutral-900">{fr.app.name}</h1>
-        <p className="mt-0.5 text-sm capitalize text-neutral-500">{dateLabel}</p>
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50">
+          {fr.app.name}
+        </h1>
+        <p className="mt-0.5 text-sm capitalize text-neutral-500 dark:text-neutral-400">{dateLabel}</p>
       </header>
 
       {loading ? (
-        <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center text-sm text-neutral-400">
+        <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center text-sm text-neutral-400 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-500">
           {fr.today.loading}
         </div>
       ) : sections.length === 0 ? (

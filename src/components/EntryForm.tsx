@@ -41,10 +41,11 @@ export default function EntryForm({ section, date, onSave, onCancel }: EntryForm
 
   const step = 1
   const suffix = isDuration ? 'min' : section.unit ?? ''
+  const valueId = `value-${section.id}`
 
   return (
     <form
-      className="mt-4 space-y-3 border-t border-neutral-100 pt-4"
+      className="mt-4 space-y-3 border-t border-neutral-100 pt-4 dark:border-neutral-800"
       onSubmit={(e) => {
         e.preventDefault()
         if (baseValue <= 0) return
@@ -56,11 +57,15 @@ export default function EntryForm({ section, date, onSave, onCancel }: EntryForm
       }}
     >
       <div>
-        <label htmlFor={`value-${section.id}`} className="mb-1 block text-sm font-medium text-neutral-700">
+        <label
+          htmlFor={valueId}
+          className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+        >
           {isDuration ? fr.today.form.durationLabel : fr.today.form.valueLabel}
         </label>
         <NumberStepper
           key={`value-${section.id}-${date}`}
+          id={valueId}
           value={isDuration ? minutes : value}
           onChange={(n) => (isDuration ? setMinutes(n) : setValue(n))}
           step={step}
@@ -70,13 +75,16 @@ export default function EntryForm({ section, date, onSave, onCancel }: EntryForm
         {/* Valeurs rapides (rappel de revue M3) : éviter de tapoter +19 fois pour « 20 tractions ». */}
         {isCount && (
           <div className="mt-2 flex items-center gap-2">
-            <span className="text-xs text-neutral-400">{fr.today.form.quickValues}</span>
+            <span className="text-xs text-neutral-400 dark:text-neutral-500">
+              {fr.today.form.quickValues}
+            </span>
             {[5, 10, 20].map((n) => (
               <button
                 key={n}
                 type="button"
+                aria-label={`+${n}`}
                 onClick={() => setValue((v) => v + n)}
-                className="rounded-full border border-neutral-200 px-3 py-1 text-sm font-medium text-neutral-600 transition-colors active:bg-accent-soft active:text-accent-dark"
+                className="rounded-full border border-neutral-200 px-3 py-1 text-sm font-medium text-neutral-600 transition-colors active:bg-accent-soft active:text-accent-dark dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-accent/15 dark:active:text-accent"
               >
                 +{n}
               </button>
@@ -87,7 +95,10 @@ export default function EntryForm({ section, date, onSave, onCancel }: EntryForm
 
       <div className="flex gap-3">
         <div className="w-32">
-          <label htmlFor={`time-${section.id}`} className="mb-1 block text-sm font-medium text-neutral-700">
+          <label
+            htmlFor={`time-${section.id}`}
+            className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
             {fr.today.form.timeLabel}
           </label>
           <input
@@ -95,11 +106,14 @@ export default function EntryForm({ section, date, onSave, onCancel }: EntryForm
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
-            className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-accent"
+            className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-accent dark:border-neutral-700"
           />
         </div>
         <div className="flex-1">
-          <label htmlFor={`note-${section.id}`} className="mb-1 block text-sm font-medium text-neutral-700">
+          <label
+            htmlFor={`note-${section.id}`}
+            className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
             {fr.today.form.noteLabel}
           </label>
           <input
@@ -107,7 +121,7 @@ export default function EntryForm({ section, date, onSave, onCancel }: EntryForm
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-accent"
+            className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-accent dark:border-neutral-700"
           />
         </div>
       </div>
@@ -116,7 +130,7 @@ export default function EntryForm({ section, date, onSave, onCancel }: EntryForm
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 rounded-xl border border-neutral-200 py-2.5 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-50"
+          className="flex-1 rounded-xl border border-neutral-200 py-2.5 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-neutral-800"
         >
           {fr.common.cancel}
         </button>

@@ -25,10 +25,14 @@ interface StatsCardProps {
  */
 export default function StatsCard({ section, stats, streak, period }: StatsCardProps) {
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+    <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
       <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-neutral-900">{fr.stats.title}</h2>
-        <span className="text-xs capitalize text-neutral-400">{fr.periods[period]}</span>
+        <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+          {fr.stats.title}
+        </h2>
+        <span className="text-xs capitalize text-neutral-400 dark:text-neutral-500">
+          {fr.periods[period]}
+        </span>
       </div>
       <dl className="grid grid-cols-2 gap-3">
         <Tile
@@ -66,10 +70,14 @@ export default function StatsCard({ section, stats, streak, period }: StatsCardP
 /** Tuile de statistique : libellé, valeur, note (optionnelle). */
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-xl bg-neutral-50 px-3 py-2.5">
-      <dt className="text-[10px] font-medium uppercase tracking-wide text-neutral-400">{label}</dt>
-      <dd className="mt-0.5 truncate text-base font-bold text-neutral-900">{value}</dd>
-      {hint && <dd className="text-[11px] text-neutral-400">{hint}</dd>}
+    <div className="rounded-xl bg-neutral-50 px-3 py-2.5 dark:bg-neutral-800/60">
+      <dt className="text-[10px] font-medium uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+        {label}
+      </dt>
+      <dd className="mt-0.5 truncate text-base font-bold text-neutral-900 dark:text-neutral-100">
+        {value}
+      </dd>
+      {hint && <dd className="text-[11px] text-neutral-400 dark:text-neutral-500">{hint}</dd>}
     </div>
   )
 }

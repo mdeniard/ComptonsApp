@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { fr } from '../i18n/fr'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
+import { STORAGE_KEYS } from '../lib/storage'
 
 /** Icône « Partager » façon iOS (pour les instructions d'installation). */
 function ShareIcon({ className }: { className?: string }) {
@@ -27,30 +28,44 @@ function ShareIcon({ className }: { className?: string }) {
  * - Chrome/Android : bouton « Installer » (prompt natif via beforeinstallprompt)
  * - iOS : instructions manuelles (Partager → Sur l'écran d'accueil)
  * Invisible si l'app est déjà en plein écran (installée), ou masquée.
+ *
+ * M11 (revue M10) : le masquage est persisté (localStorage) — la suggestion
+ * n'est pas re-proposée à chaque rechargement.
  */
 export default function InstallBanner() {
   const { isStandalone, isIOS, canPrompt, install } = useInstallPrompt()
-  const [dismissed, setDismissed] = useState(false)
+  const [dismissed, setDismissed] = useState(
+    () => localStorage.getItem(STORAGE_KEYS.installDismissed) === '1',
+  )
 
   // Rien à proposer : déjà installé, masqué, ou navigateur sans API d'install
   // et non iOS (ex. Firefox de bureau).
   if (isStandalone || dismissed || !(canPrompt || isIOS)) return null
 
+  function dismiss() {
+    localStorage.setItem(STORAGE_KEYS.installDismissed, '1')
+    setDismissed(true)
+  }
+
   return (
-    <div className="mb-4 flex items-start gap-3 rounded-2xl border border-accent/30 bg-accent-soft/50 p-3">
+    <div className="mb-4 flex items-start gap-3 rounded-2xl border border-accent/30 bg-accent-soft/50 p-3 dark:border-accent/40 dark:bg-accent/10">
       <span className="text-2xl" aria-hidden="true">
         📲
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-neutral-800">{fr.pwa.installTitle}</p>
+        <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">
+          {fr.pwa.installTitle}
+        </p>
         {isIOS && !canPrompt ? (
-          <p className="mt-0.5 text-xs text-neutral-600">
+          <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-300">
             {fr.pwa.iosStep1}
             <ShareIcon className="mx-1 inline-block h-3.5 w-3.5 align-[-2px] text-neutral-500" />
             , {fr.pwa.iosStep2}
           </p>
         ) : (
-          <p className="mt-0.5 text-xs text-neutral-600">{fr.pwa.installText}</p>
+          <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-300">
+            {fr.pwa.installText}
+          </p>
         )}
         {canPrompt && (
           <button
@@ -65,8 +80,8 @@ export default function InstallBanner() {
       <button
         type="button"
         aria-label={fr.pwa.dismiss}
-        onClick={() => setDismissed(true)}
-        className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-lg leading-none text-neutral-400 transition-colors active:bg-white"
+        onClick={dismiss}
+        className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-lg leading-none text-neutral-400 transition-colors active:bg-white dark:text-neutral-500 dark:active:bg-neutral-800"
       >
         ×
       </button>

@@ -20,6 +20,7 @@ export const fr = {
     increment: 'Incrémenter',
     close: 'Fermer',
     back: 'Retour',
+    goalReached: 'Objectif atteint',
   },
 
   /** Libellés des types de section. */
@@ -74,6 +75,29 @@ export const fr = {
     reached: 'Atteint',
   },
 
+  /** Accueil au 1er lancement (M11 « Onboarding / first-run »). */
+  onboarding: {
+    title: 'Bienvenue dans Comptons',
+    subtitle: 'Suivez n’importe quoi : comptages, durées, quantités.',
+    featureSections: 'Vos sections',
+    featureSectionsText: 'Créez un compteur pour tractions, gainage, eau, calories…',
+    featureProgress: 'Vos progrès',
+    featureProgressText: 'Heatmap, statistiques et objectifs par jour, semaine et mois.',
+    featurePrivate: 'Vos données',
+    featurePrivateText: '100 % stockées sur cet appareil : privé, hors ligne, sans compte.',
+    cta: 'Commencer à compter',
+  },
+
+  /** Apparence / dark mode (M11). */
+  appearance: {
+    title: 'Apparence',
+    label: 'Thème',
+    system: 'Système',
+    light: 'Clair',
+    dark: 'Sombre',
+    hint: 'Le thème « Système » suit celui de votre appareil.',
+  },
+
   /** PWA : suggestion d'installation + hors ligne (M10). */
   pwa: {
     installTitle: 'Installer Comptons',
@@ -115,9 +139,13 @@ export const fr = {
     pause: 'Pause',
     resume: 'Reprendre',
     stop: 'Stopper',
-    reset: 'Réinitialiser',
     cancel: 'Annuler',
+    cancelConfirm: 'Confirmer ?',
     hint: 'Le temps écoulé sera enregistré comme une entrée (secondes exactes).',
+    inProgress: 'Chrono en cours',
+    paused: 'en pause',
+    otherRunning: (name: string) => `Un chronomètre est déjà en cours pour « ${name} ».`,
+    view: 'Voir ce chrono',
   },
 
   history: {
@@ -130,10 +158,14 @@ export const fr = {
     edit: 'Modifier l’entrée',
     delete: 'Supprimer l’entrée',
     deleteConfirm: 'Confirmer ?',
+    loadMore: 'Charger plus',
+    loadMoreCount: (n: number) => (n === 1 ? '1 entrée plus ancienne' : `${n} entrées plus anciennes`),
     editForm: {
       valueLabel: 'Valeur',
       minutes: 'min',
       seconds: 's',
+      minutesLabel: 'Durée en minutes',
+      secondsLabel: 'Durée en secondes',
     },
   },
 

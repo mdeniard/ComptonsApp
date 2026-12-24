@@ -30,7 +30,7 @@ export default function EntryEditForm({ section, entry, onSave, onCancel }: Entr
 
   return (
     <form
-      className="space-y-3 rounded-xl bg-neutral-50 p-3"
+      className="space-y-3 rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60"
       onSubmit={(e) => {
         e.preventDefault()
         if (baseValue < 0) return
@@ -38,7 +38,7 @@ export default function EntryEditForm({ section, entry, onSave, onCancel }: Entr
       }}
     >
       <div>
-        <span className="mb-1 block text-sm font-medium text-neutral-700">
+        <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
           {fr.history.editForm.valueLabel}
         </span>
         {isDuration ? (
@@ -48,6 +48,7 @@ export default function EntryEditForm({ section, entry, onSave, onCancel }: Entr
               onChange={setMinutes}
               min={0}
               suffix={fr.history.editForm.minutes}
+              ariaLabel={fr.history.editForm.minutesLabel}
             />
             <NumberStepper
               value={seconds}
@@ -55,16 +56,26 @@ export default function EntryEditForm({ section, entry, onSave, onCancel }: Entr
               min={0}
               step={5}
               suffix={fr.history.editForm.seconds}
+              ariaLabel={fr.history.editForm.secondsLabel}
             />
           </div>
         ) : (
-          <NumberStepper value={value} onChange={setValue} min={0} suffix={section.unit ?? ''} />
+          <NumberStepper
+            value={value}
+            onChange={setValue}
+            min={0}
+            suffix={section.unit ?? ''}
+            ariaLabel={fr.history.editForm.valueLabel}
+          />
         )}
       </div>
 
       <div className="flex gap-3">
         <div className="w-32">
-          <label htmlFor={`edit-time-${entry.id}`} className="mb-1 block text-sm font-medium text-neutral-700">
+          <label
+            htmlFor={`edit-time-${entry.id}`}
+            className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
             {fr.today.form.timeLabel}
           </label>
           <input
@@ -72,11 +83,14 @@ export default function EntryEditForm({ section, entry, onSave, onCancel }: Entr
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}
-            className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-accent"
+            className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-accent dark:border-neutral-700"
           />
         </div>
         <div className="flex-1">
-          <label htmlFor={`edit-note-${entry.id}`} className="mb-1 block text-sm font-medium text-neutral-700">
+          <label
+            htmlFor={`edit-note-${entry.id}`}
+            className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
             {fr.today.form.noteLabel}
           </label>
           <input
@@ -84,7 +98,7 @@ export default function EntryEditForm({ section, entry, onSave, onCancel }: Entr
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-accent"
+            className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-accent dark:border-neutral-700"
           />
         </div>
       </div>
@@ -93,7 +107,7 @@ export default function EntryEditForm({ section, entry, onSave, onCancel }: Entr
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 rounded-xl border border-neutral-200 py-2 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-100"
+          className="flex-1 rounded-xl border border-neutral-200 py-2 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-neutral-700"
         >
           {fr.common.cancel}
         </button>

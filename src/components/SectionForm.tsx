@@ -6,6 +6,7 @@ import {
   listSections,
   updateSection,
 } from '../db/dexie'
+import { useEffectiveTheme } from '../hooks/useTheme'
 import { fr } from '../i18n/fr'
 import type { Section, SectionType } from '../types'
 
@@ -144,6 +145,7 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
   }
 
   const typeChanged = isEdit && section !== undefined && section.type !== type
+  const isDark = useEffectiveTheme() === 'dark'
 
   return (
     <div className="space-y-5">
@@ -152,11 +154,11 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
           type="button"
           aria-label={fr.a11y.back}
           onClick={onDone}
-          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full text-2xl text-neutral-500 transition-colors active:bg-neutral-100"
+          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full text-2xl text-neutral-500 transition-colors active:bg-neutral-100 dark:text-neutral-400 dark:active:bg-neutral-800"
         >
           ←
         </button>
-        <h1 className="text-xl font-bold text-neutral-900">
+        <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-100">
           {isEdit ? fr.sectionForm.editTitle : fr.sectionForm.createTitle}
         </h1>
       </header>
@@ -164,7 +166,10 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
       <form className="space-y-5" onSubmit={save}>
         {/* Nom */}
         <div>
-          <label htmlFor="section-name" className="mb-1 block text-sm font-medium text-neutral-700">
+          <label
+            htmlFor="section-name"
+            className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
             {fr.sectionForm.nameLabel}
           </label>
           <input
@@ -173,13 +178,13 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={fr.sectionForm.namePlaceholder}
-            className="w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-base outline-none focus:border-accent"
+            className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2.5 text-base outline-none focus:border-accent dark:border-neutral-700"
           />
         </div>
 
         {/* Type */}
         <div>
-          <span className="mb-1 block text-sm font-medium text-neutral-700">
+          <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
             {fr.sectionForm.typeLabel}
           </span>
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={fr.sectionForm.typeLabel}>
@@ -192,8 +197,8 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
                 onClick={() => changeType(t)}
                 className={`rounded-xl border px-2 py-2.5 text-sm font-medium transition-colors ${
                   type === t
-                    ? 'border-accent bg-accent-soft text-accent-dark'
-                    : 'border-neutral-200 text-neutral-600 active:bg-neutral-50'
+                    ? 'border-accent bg-accent-soft text-accent-dark dark:border-accent dark:bg-accent/20 dark:text-accent'
+                    : 'border-neutral-200 text-neutral-600 active:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-400 dark:active:bg-neutral-800'
                 }`}
               >
                 {fr.types[t]}
@@ -201,7 +206,7 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
             ))}
           </div>
           {typeChanged && (
-            <p className="mt-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+            <p className="mt-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
               {fr.sectionForm.typeChangeWarning}
             </p>
           )}
@@ -209,7 +214,10 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
 
         {/* Unité */}
         <div>
-          <label htmlFor="section-unit" className="mb-1 block text-sm font-medium text-neutral-700">
+          <label
+            htmlFor="section-unit"
+            className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
             {fr.sectionForm.unitLabel}
           </label>
           <input
@@ -218,13 +226,13 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
             placeholder={fr.sectionForm.unitPlaceholder}
-            className="w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-base outline-none focus:border-accent"
+            className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2.5 text-base outline-none focus:border-accent dark:border-neutral-700"
           />
         </div>
 
         {/* Icône */}
         <div>
-          <span className="mb-1 block text-sm font-medium text-neutral-700">
+          <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
             {fr.sectionForm.iconLabel}
           </span>
           <div className="mb-2 flex flex-wrap gap-1.5">
@@ -235,7 +243,9 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
                 aria-label={emoji}
                 onClick={() => setIcon(emoji)}
                 className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl transition-colors ${
-                  icon === emoji ? 'bg-accent-soft ring-2 ring-accent' : 'bg-neutral-50 active:bg-neutral-100'
+                  icon === emoji
+                    ? 'bg-accent-soft ring-2 ring-accent dark:bg-accent/20'
+                    : 'bg-neutral-50 active:bg-neutral-100 dark:bg-neutral-800 dark:active:bg-neutral-700'
                 }`}
               >
                 {emoji}
@@ -247,13 +257,13 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
             value={icon}
             onChange={(e) => setIcon(e.target.value)}
             aria-label={fr.sectionForm.iconLabel}
-            className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-center text-lg outline-none focus:border-accent"
+            className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2 text-center text-lg outline-none focus:border-accent dark:border-neutral-700"
           />
         </div>
 
         {/* Couleur */}
         <div>
-          <span className="mb-1 block text-sm font-medium text-neutral-700">
+          <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
             {fr.sectionForm.colorLabel}
           </span>
           <div className="flex flex-wrap gap-2">
@@ -262,11 +272,12 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
                 key={c}
                 type="button"
                 aria-label={`${fr.sectionForm.colorLabel} ${c}`}
+                aria-pressed={color === c}
                 onClick={() => setColor(c)}
                 className="h-9 w-9 rounded-full transition-transform"
                 style={{
                   background: c,
-                  outline: color === c ? `2px solid #171717` : 'none',
+                  outline: color === c ? `2px solid ${isDark ? '#f5f5f5' : '#171717'}` : 'none',
                   outlineOffset: 2,
                   transform: color === c ? 'scale(1.08)' : undefined,
                 }}
@@ -277,7 +288,7 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
 
         {/* Objectifs */}
         <div>
-          <span className="mb-1 block text-sm font-medium text-neutral-700">
+          <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
             {fr.sectionForm.goalsLabel}
           </span>
           <div className="grid grid-cols-3 gap-2">
@@ -289,7 +300,9 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
               ] as const
             ).map(([label, value, setter]) => (
               <div key={label}>
-                <span className="mb-1 block text-xs text-neutral-500">{label}</span>
+                <span className="mb-1 block text-xs text-neutral-500 dark:text-neutral-400">
+                  {label}
+                </span>
                 <input
                   type="number"
                   inputMode="decimal"
@@ -299,22 +312,24 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
                   onChange={(e) => setter(e.target.value)}
                   placeholder="—"
                   aria-label={label}
-                  className="w-full rounded-xl border border-neutral-200 px-2 py-2.5 text-center text-base outline-none focus:border-accent"
+                  className="w-full rounded-xl border border-neutral-200 bg-transparent px-2 py-2.5 text-center text-base outline-none focus:border-accent dark:border-neutral-700"
                 />
                 {goalSuffix && (
-                  <span className="block pt-0.5 text-center text-[11px] text-neutral-400">
+                  <span className="block pt-0.5 text-center text-[11px] text-neutral-400 dark:text-neutral-500">
                     {goalSuffix}
                   </span>
                 )}
               </div>
             ))}
           </div>
-          <p className="mt-1.5 text-xs text-neutral-400">{fr.sectionForm.goalNoGoal}</p>
+          <p className="mt-1.5 text-xs text-neutral-400 dark:text-neutral-500">
+            {fr.sectionForm.goalNoGoal}
+          </p>
         </div>
 
         {/* Archivage (édition uniquement) */}
         {isEdit && (
-          <label className="flex items-start gap-3 rounded-xl bg-neutral-50 p-3">
+          <label className="flex items-start gap-3 rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
             <input
               type="checkbox"
               checked={archived}
@@ -322,21 +337,23 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
               className="mt-0.5 h-5 w-5 accent-accent"
             />
             <span>
-              <span className="block text-sm font-medium text-neutral-800">
+              <span className="block text-sm font-medium text-neutral-800 dark:text-neutral-100">
                 {fr.sectionForm.archivedLabel}
               </span>
-              <span className="block text-xs text-neutral-500">{fr.sectionForm.archivedHint}</span>
+              <span className="block text-xs text-neutral-500 dark:text-neutral-400">
+                {fr.sectionForm.archivedHint}
+              </span>
             </span>
           </label>
         )}
 
-        {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+        {error && <p className="text-sm font-medium text-red-600 dark:text-red-400">{error}</p>}
 
         <div className="flex gap-2">
           <button
             type="button"
             onClick={onDone}
-            className="flex-1 rounded-xl border border-neutral-200 py-3 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-50"
+            className="flex-1 rounded-xl border border-neutral-200 py-3 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-neutral-800"
           >
             {fr.common.cancel}
           </button>
@@ -357,7 +374,7 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
           className={`w-full rounded-xl border py-3 text-sm font-semibold transition-colors ${
             confirmDelete
               ? 'border-red-600 bg-red-600 text-white'
-              : 'border-red-200 text-red-600 active:bg-red-50'
+              : 'border-red-200 text-red-600 active:bg-red-50 dark:border-red-900 dark:text-red-400 dark:active:bg-red-900/30'
           }`}
         >
           {confirmDelete

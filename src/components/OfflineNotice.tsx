@@ -24,7 +24,7 @@ export default function OfflineNotice() {
   return (
     <p
       role="status"
-      className="mb-4 rounded-2xl bg-neutral-100 px-3 py-2.5 text-center text-xs font-medium text-neutral-600"
+      className="mb-4 rounded-2xl bg-neutral-100 px-3 py-2.5 text-center text-xs font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
     >
       ⚡ {fr.pwa.offline}
     </p>

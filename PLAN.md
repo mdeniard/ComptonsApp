@@ -11,7 +11,7 @@ Tu vas coder l'app **« Comptons »**, une PWA de comptage flexible. **Ce fichie
 3. **Contraintes** : interface **100 % en français** (toute chaîne utilisateur dans `src/i18n/fr.ts`), données **100 % locales** (IndexedDB, **pas de backend**), **100 % offline**.
 4. **Identité** : nom **« Comptons »**, couleur accent **émeraude `#10b981`**, icône grille de points / tally-marks.
 5. **Méthode** : déroule **M1 → M11 dans l'ordre** (section 6). Chaque milestone = un livrable testable → termine-le, **valide son critère ✅**, montre le résultat (fait + comment tester), **puis** passe au suivant. Applique les « Rappels » concernés.
-6. **Avancement** : **M1, M2, M3 ✅ validés** (scaffold PWA, couche données + `db:check` 22/22, vue Aujourd'hui réactive). **Milestone en cours : M4.**
+6. **Avancement** : **M1 → M10 ✅ validés** (scaffold PWA, données + db-check, vue Aujourd'hui, sections, heatmap, historique, stopwatch, stats/objectifs, export/import, polish PWA). **Milestone en cours : M11 (finitions).**
 
 ## 1. Résumé du projet
 
@@ -220,6 +220,12 @@ Manifest, icônes, offline, prompt d'installation, meta iOS (viewport-fit, apple
 ### M11 — Finitions
 Onboarding/first-run, états vides, accessibilité, dark mode.
 
+
+#### 📌 Revue M10 + consolidation des points « à traiter en M11 »
+1. **Bannière d'installation (revue M10)** : le masquage (×) n'est pas persisté → la suggestion est re-proposée à chaque rechargement. Persister le masquage dans localStorage.
+2. **Passe minuit (revue M3)** : TodayView ne se met pas à jour à minuit (dateLabel calculé au chargement du module + today recalculé à chaque render sans re-render à minuit) → timer à minuit ou re-calc au retour au foreground (visibilitychange).
+3. **Pagination de l'historique (revue M6)** : la vue détail charge toutes les entrées de la section → prévoir un « Charger plus » (ou plafonnement) pour les historiques longs.
+4. **Stopwatch global (revue M7)** : un chrono en cours est perdu si l'utilisateur quitte la vue ou bascule d'app → garder le chrono dans le store global (Zustand) + reprise à la réouverture.
 ## 7. Décisions de conception / notes (à respecter)
 
 - **Couleur de la heatmap** : intensité = valeur / **max de la période visible** (style GitHub), **+ repère distinct pour « objectif du jour atteint »**. *(Validé.)*
@@ -252,6 +258,6 @@ Onboarding/first-run, états vides, accessibilité, dark mode.
 > Impacte M1 (manifest) et M10 (icônes). À respecter dans `vite.config.ts`, `public/icons/`, `index.html`.
 
 ## 10. Statut
-- **M1, M2, M3 ✅ validés. M4 en cours.**
+- **M1 → M10 ✅ validés. M11 (finitions) en cours.**
 - **`PLAN.md` (à la racine du projet) est la source de vérité** — plus de copie dans `.opencode`.
 - Procédure : valider chaque milestone avant de passer au suivant ; consigner les rappels de revue sous le milestone concerné.

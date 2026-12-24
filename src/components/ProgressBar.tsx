@@ -1,3 +1,5 @@
+import { fr } from '../i18n/fr'
+
 interface ProgressBarProps {
   /** Valeur courante (unité de base de la section). */
   value: number
@@ -14,11 +16,11 @@ export default function ProgressBar({ value, max, color = '#10b981' }: ProgressB
 
   return (
     <div
-      className="h-2 w-full overflow-hidden rounded-full bg-neutral-100"
+      className="h-2 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800"
       role="progressbar"
       aria-valuenow={Math.round(value)}
       aria-valuemax={max}
-      aria-valuetext={reached ? 'Objectif atteint' : `${pct} %`}
+      aria-valuetext={reached ? fr.a11y.goalReached : `${pct} %`}
     >
       <div
         className="h-full rounded-full transition-[width] duration-300"

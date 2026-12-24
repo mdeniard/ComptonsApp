@@ -1,10 +1,21 @@
 @import "tailwindcss";
 
+/* Dark mode piloté par <html data-theme="dark"> (choix système/clair/sombre,
+   M11) — au lieu du prefers-color-scheme seul. */
+@custom-variant dark (&:where([data-theme=dark] *, [data-theme=dark]));
+
 /* Identité de l'app (PLAN.md §9) : accent émeraude #10b981 */
 @theme {
   --color-accent: #10b981;
   --color-accent-dark: #059669;
   --color-accent-soft: #d1fae5;
+}
+
+:root {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark; /* contrôles natifs (input time/number, scrollbars) */
 }
 
 html,
@@ -32,9 +43,21 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
+[data-theme='dark'] body {
+  background: #0a0a0a;
+  color: #f5f5f5;
+}
+
 /* Interdiction de la sélection de texte sur les contrôles « app-like » */
 button,
 [role="tab"] {
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* Accessibilité (M11) : anneau de focus clavier visible sur tous les
+   éléments interactifs (souris/tactile non impactés). */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

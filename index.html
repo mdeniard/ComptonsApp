@@ -6,6 +6,22 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#10b981" />
+    <!-- Thème appliqué avant le premier paint (M11, dark mode) : évite le
+         flash de thème incorrect au chargement. -->
+    <script>
+      try {
+        var t = localStorage.getItem('comptons:theme');
+        t =
+          t === 'light' || t === 'dark'
+            ? t
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        document.documentElement.dataset.theme = t;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.content = t === 'dark' ? '#0a0a0a' : '#10b981';
+      } catch (e) {}
+    </script>
     <meta
       name="description"
       content="Comptons — suivez n’importe quoi : comptages, durées, quantités. 100 % hors ligne, 100 % privé."

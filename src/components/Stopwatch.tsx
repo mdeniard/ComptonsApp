@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { getSection } from '../db/dexie'
+import { useNow } from '../hooks/useNow'
 import { fr } from '../i18n/fr'
-
-interface StopwatchProps {
-  /** Appelé au « Stopper » avec le temps écoulé en **secondes** (>= 1). */
-  onComplete: (seconds: number) => void
-  onCancel: () => void
-}
+import { stopwatchElapsedMs } from '../lib/stopwatch'
+import { useStore } from '../store/useStore'
 
 /** Formate une durée ms → « mm:ss » ou « h:mm:ss ». */
-function formatMs(ms: number): string {
+export function formatMs(ms: number): string {
   const totalSec = Math.floor(ms / 1000)
   const h = Math.floor(totalSec / 3600)
   const m = Math.floor((totalSec % 3600) / 60)
@@ -18,55 +17,82 @@ function formatMs(ms: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
 }
 
+interface StopwatchProps {
+  /** Section concernée (l'entrée « Stopper » sera créée pour cette section). */
+  sectionId: number
+  /** Appelé au « Stopper » avec le temps écoulé en **secondes** (>= 1). */
+  onComplete: (seconds: number) => void
+}
+
 /**
- * Minuteur start / pause / stop (PLAN.md §4/§6-M7) pour les sections `duration`.
+ * Minuteur start / pause / stop (PLAN.md §6-M7) pour les sections `duration`.
+ *
+ * **État global (M11, revue M7)** : le chrono vit dans le store Zustand —
+ * quitter la vue, basculer d'app ou changer d'onglet ne le perd plus ; il est
+ * repris à la réouverture. Un seul chrono à la fois.
  *
  * Précision : le temps est calculé à partir de `Date.now()` (écart entre
  * horodatages) et non d'un compteur incrémenté → exact même si le navigateur
  * throttle les timers (onglet en arrière-plan). L'entrée stocke le temps
  * exact en secondes (pas d'arrondi à la minute — rappel de revue M3).
  */
-export default function Stopwatch({ onComplete, onCancel }: StopwatchProps) {
-  const [running, setRunning] = useState(false)
-  const [elapsedMs, setElapsedMs] = useState(0)
-  // À chaque démarrage : horodatage « now - temps déjà écoulé », pour recalculer
-  // constamment l'écart réel au lieu d'incrémenter un compteur.
-  const baselineRef = useRef(0)
+export default function Stopwatch({ sectionId, onComplete }: StopwatchProps) {
+  const sw = useStore((s) => s.stopwatch)
+  const start = useStore((s) => s.startStopwatch)
+  const pause = useStore((s) => s.pauseStopwatch)
+  const resume = useStore((s) => s.resumeStopwatch)
+  const cancel = useStore((s) => s.cancelStopwatch)
+  const stop = useStore((s) => s.stopStopwatch)
+  const openSection = useStore((s) => s.openSection)
+  const [confirmCancel, setConfirmCancel] = useState(false)
 
-  useEffect(() => {
-    if (!running) return
-    baselineRef.current = Date.now() - elapsedMs
-    const t = window.setInterval(() => {
-      setElapsedMs(Date.now() - baselineRef.current)
-    }, 200)
-    return () => window.clearInterval(t)
-    // `elapsedMs` volontairement hors deps : la baseline est rattrapée au démarrage.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running])
+  const mine = sw !== null && sw.sectionId === sectionId ? sw : null
+  const running = mine !== null && mine.runningSince != null
+  const now = useNow(running)
+  const elapsedMs = mine !== null ? stopwatchElapsedMs(mine, now) : 0
 
-  function pause() {
-    // Synchronisation exacte avant de figer l'affichage.
-    setElapsedMs(Date.now() - baselineRef.current)
-    setRunning(false)
-  }
+  // Un chrono est en cours pour une **autre** section → on le signale.
+  const otherSectionId = sw !== null && !mine ? sw.sectionId : null
+  const otherName = useLiveQuery(
+    async () => {
+      if (otherSectionId == null) return null
+      const s = await getSection(otherSectionId)
+      return s ? s.name : null
+    },
+    [otherSectionId],
+  )
 
-  function stop() {
-    const exactMs = running ? Date.now() - baselineRef.current : elapsedMs
-    const seconds = Math.round(exactMs / 1000)
-    setRunning(false)
-    setElapsedMs(0)
-    if (seconds >= 1) onComplete(seconds)
-  }
-
-  function reset() {
-    setRunning(false)
-    setElapsedMs(0)
+  if (otherSectionId != null) {
+    return (
+      <div className="rounded-xl bg-neutral-900 p-4 text-center dark:border dark:border-neutral-700">
+        <p className="text-sm text-neutral-200">
+          ⏱ {fr.stopwatch.otherRunning(otherName ?? '…')}
+        </p>
+        <button
+          type="button"
+          onClick={() => openSection(otherSectionId)}
+          className="mt-3 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-dark"
+        >
+          {fr.stopwatch.view}
+        </button>
+      </div>
+    )
   }
 
   const canStop = elapsedMs >= 1000
 
+  function onCancelTap() {
+    // 1er tap = confirmation (évite de jeter un long chrono d'un tap malheureux).
+    if (confirmCancel) {
+      cancel()
+      setConfirmCancel(false)
+    } else {
+      setConfirmCancel(true)
+    }
+  }
+
   return (
-    <div className="rounded-xl bg-neutral-900 p-4 text-center">
+    <div className="rounded-xl bg-neutral-900 p-4 text-center dark:border dark:border-neutral-700">
       <p
         className="font-mono text-4xl font-bold tabular-nums text-white"
         role="timer"
@@ -81,7 +107,7 @@ export default function Stopwatch({ onComplete, onCancel }: StopwatchProps) {
         {!running && elapsedMs === 0 && (
           <button
             type="button"
-            onClick={() => setRunning(true)}
+            onClick={() => start(sectionId)}
             className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-dark"
           >
             {fr.stopwatch.start}
@@ -99,39 +125,41 @@ export default function Stopwatch({ onComplete, onCancel }: StopwatchProps) {
         )}
 
         {!running && elapsedMs > 0 && (
+          <button
+            type="button"
+            onClick={resume}
+            className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-dark"
+          >
+            {fr.stopwatch.resume}
+          </button>
+        )}
+
+        {elapsedMs > 0 && (
           <>
             <button
               type="button"
-              onClick={() => setRunning(true)}
-              className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-dark"
-            >
-              {fr.stopwatch.resume}
-            </button>
-            <button
-              type="button"
               disabled={!canStop}
-              onClick={stop}
+              onClick={() => {
+                const seconds = stop()
+                if (seconds != null) onComplete(seconds)
+              }}
               className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-500 disabled:opacity-40"
             >
               {fr.stopwatch.stop}
             </button>
             <button
               type="button"
-              onClick={reset}
-              className="rounded-xl bg-neutral-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors active:bg-neutral-600"
+              onClick={onCancelTap}
+              className={`rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-colors ${
+                confirmCancel
+                  ? 'bg-red-600 hover:bg-red-500'
+                  : 'bg-neutral-700 active:bg-neutral-600'
+              }`}
             >
-              {fr.stopwatch.reset}
+              {confirmCancel ? fr.stopwatch.cancelConfirm : fr.stopwatch.cancel}
             </button>
           </>
         )}
-
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-xl border border-neutral-600 px-4 py-2.5 text-sm font-semibold text-neutral-300 transition-colors active:bg-neutral-800"
-        >
-          {fr.stopwatch.cancel}
-        </button>
       </div>
     </div>
   )

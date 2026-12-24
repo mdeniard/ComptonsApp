@@ -13,6 +13,7 @@
     "heatmap:check": "esbuild scripts/heatmap-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/heatmap-check.mjs --log-level=error && node node_modules/.tmp/heatmap-check.mjs",
     "aggregate:check": "esbuild scripts/aggregate-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/aggregate-check.mjs --log-level=error && node node_modules/.tmp/aggregate-check.mjs",
     "export:check": "esbuild scripts/export-import-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/export-import-check.mjs --log-level=error && node node_modules/.tmp/export-import-check.mjs",
+    "stopwatch:check": "esbuild scripts/stopwatch-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/stopwatch-check.mjs --log-level=error && node node_modules/.tmp/stopwatch-check.mjs",
     "offline:check": "node scripts/precache-check.mjs"
   },
   "dependencies": {

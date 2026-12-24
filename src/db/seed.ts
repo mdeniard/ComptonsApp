@@ -13,9 +13,10 @@
  */
 import { createSection, db } from './dexie'
 import { dateAndTimeToMs, shiftDate, todayISO } from '../lib/dates'
+import { STORAGE_KEYS } from '../lib/storage'
 import type { Entry, Section } from '../types'
 
-const SEED_FLAG = 'comptons:seeded'
+const SEED_FLAG = STORAGE_KEYS.seeded
 
 /** PRNG déterministe (mulberry32). */
 function mulberry32(seed: number) {

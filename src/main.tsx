@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { seedIfEmpty } from './db/seed'
+import { applyTheme, loadTheme } from './lib/theme'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+
+// Thème appliqué AVANT le premier rendu (évite le flash de thème incorrect, M11).
+applyTheme(loadTheme())
 
 /** Enregistrement du service worker (PWA / hors ligne). */
 function ServiceWorkerRegistrator() {

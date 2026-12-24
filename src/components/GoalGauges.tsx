@@ -28,10 +28,12 @@ export default function GoalGauges({
   ].filter((r) => r.goal > 0)
 
   return (
-    <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-      <h2 className="mb-3 text-sm font-semibold text-neutral-900">{fr.goals.title}</h2>
+    <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+      <h2 className="mb-3 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+        {fr.goals.title}
+      </h2>
       {rows.length === 0 ? (
-        <p className="text-sm text-neutral-400">{fr.goals.none}</p>
+        <p className="text-sm text-neutral-400 dark:text-neutral-500">{fr.goals.none}</p>
       ) : (
         <div className="space-y-3">
           {rows.map((r) => {
@@ -39,13 +41,15 @@ export default function GoalGauges({
             return (
               <div key={r.key}>
                 <div className="mb-1 flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-medium text-neutral-700">{r.label}</span>
-                  <span className="text-xs tabular-nums text-neutral-400">
+                  <span className="text-sm font-medium text-neutral-700 dark:text-neutral-200">
+                    {r.label}
+                  </span>
+                  <span className="text-xs tabular-nums text-neutral-400 dark:text-neutral-500">
                     {formatSectionValue(section.type, r.current, section.unit)}
                     {' / '}
                     {formatSectionValue(section.type, r.goal, section.unit)}
                     {reached && (
-                      <span className="ml-1.5 font-medium text-accent-dark">
+                      <span className="ml-1.5 font-medium text-accent-dark dark:text-accent">
                         · {fr.goals.reached} ✓
                       </span>
                     )}

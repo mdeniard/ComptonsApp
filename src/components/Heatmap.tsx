@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { parseISO } from 'date-fns'
+import { useEffectiveTheme } from '../hooks/useTheme'
 import { fr } from '../i18n/fr'
 import {
   goalMarkerColor,
@@ -69,6 +70,9 @@ export default function Heatmap({ days, section, selectedDate, onSelect }: Heatm
 
   const gridTemplate = `repeat(${weeks.length}, ${CELL}px)`
   const goalRing = goalMarkerColor(base)
+  // M11 (dark mode) : l'anneau de sélection suit le thème (couleur inline).
+  const isDark = useEffectiveTheme() === 'dark'
+  const selectionRing = isDark ? '#f5f5f5' : '#171717'
 
   return (
     <div className="overflow-x-auto pb-1" style={{ WebkitOverflowScrolling: 'touch' }}>
@@ -78,7 +82,7 @@ export default function Heatmap({ days, section, selectedDate, onSelect }: Heatm
           {monthLabels.map((l) => (
             <span
               key={l.weekIndex}
-              className="absolute top-0 text-[10px] capitalize text-neutral-400"
+              className="absolute top-0 text-[10px] capitalize text-neutral-400 dark:text-neutral-500"
               style={{ left: l.weekIndex * (CELL + GAP) }}
             >
               {l.label}
@@ -89,7 +93,7 @@ export default function Heatmap({ days, section, selectedDate, onSelect }: Heatm
         <div className="flex" style={{ gap: GAP }}>
           {/* Étiquettes de jours (lundi en haut) */}
           <div
-            className="flex flex-col text-[9px] leading-none text-neutral-400"
+            className="flex flex-col text-[9px] leading-none text-neutral-400 dark:text-neutral-500"
             style={{ width: DAY_LABEL_W - 6, gap: GAP }}
           >
             {Array.from({ length: 7 }, (_, row) => (
@@ -130,17 +134,19 @@ export default function Heatmap({ days, section, selectedDate, onSelect }: Heatm
                       day.total > 0 ? formatSectionValue(section.type, day.total, section.unit) : '0'
                     }`}
                     onClick={() => onSelect?.(isSelected ? null : day.date)}
-                    className="relative rounded-[3px] transition-transform"
+                    className={`relative rounded-[3px] transition-transform ${
+                      level === 0 ? 'bg-neutral-200 dark:bg-neutral-800' : ''
+                    }`}
                     style={{
                       width: CELL,
                       height: CELL,
-                      background: levelColor(level, base),
-                      boxShadow:
-                        isSelected
-                          ? `inset 0 0 0 1.5px #171717`
-                          : day.goalReached
-                            ? `inset 0 0 0 1.5px ${goalRing}`
-                            : undefined,
+                      // Niveau 0 : couleur via classe (s'adapte au thème).
+                      ...(level > 0 ? { background: levelColor(level, base) } : {}),
+                      boxShadow: isSelected
+                        ? `inset 0 0 0 1.5px ${selectionRing}`
+                        : day.goalReached
+                          ? `inset 0 0 0 1.5px ${goalRing}`
+                          : undefined,
                       transform: isSelected ? 'scale(1.25)' : undefined,
                       zIndex: isSelected ? 1 : undefined,
                     }}

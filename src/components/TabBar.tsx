@@ -57,10 +57,11 @@ export default function TabBar() {
   return (
     <nav
       aria-label={fr.a11y.mainNav}
-      className="border-t border-neutral-200 bg-white/95 backdrop-blur"
+      className="border-t border-neutral-200 bg-white/95 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95"
       style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0.5rem)' }}
     >
-      <div className="mx-auto flex max-w-md">
+      {/* M11 (accessibilité) : le conteneur porte le rôle tablist attendu. */}
+      <div className="mx-auto flex max-w-md" role="tablist" aria-label={fr.a11y.mainNav}>
         {items.map(({ id, label, Icon }) => {
           const active = tab === id
           return (
@@ -71,7 +72,9 @@ export default function TabBar() {
               aria-selected={active}
               onClick={active ? undefined : id === 'today' ? goToday : goSettings}
               className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors ${
-                active ? 'text-accent' : 'text-neutral-400 hover:text-neutral-600'
+                active
+                  ? 'text-accent'
+                  : 'text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300'
               }`}
             >
               <Icon className="h-6 w-6" />
