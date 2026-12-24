@@ -11,7 +11,7 @@ Tu vas coder l'app **« Comptons »**, une PWA de comptage flexible. **Ce fichie
 3. **Contraintes** : interface **100 % en français** (toute chaîne utilisateur dans `src/i18n/fr.ts`), données **100 % locales** (IndexedDB, **pas de backend**), **100 % offline**.
 4. **Identité** : nom **« Comptons »**, couleur accent **émeraude `#10b981`**, icône grille de points / tally-marks.
 5. **Méthode** : déroule **M1 → M11 dans l'ordre** (section 6). Chaque milestone = un livrable testable → termine-le, **valide son critère ✅**, montre le résultat (fait + comment tester), **puis** passe au suivant. Applique les « Rappels » concernés.
-6. **Avancement** : **M1 → M10 ✅ validés** (scaffold PWA, données + db-check, vue Aujourd'hui, sections, heatmap, historique, stopwatch, stats/objectifs, export/import, polish PWA). **Milestone en cours : M11 (finitions).**
+6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS — la v1 est complète.** (scaffold PWA, données + db-check, vue Aujourd'hui, sections, heatmap, historique, stopwatch global, stats/objectifs, export/import, polish PWA, finitions.)
 
 ## 1. Résumé du projet
 
@@ -217,11 +217,18 @@ Export JSON (backup complet : sections + entries) + export CSV (entrées) ; impo
 Manifest, icônes, offline, prompt d'installation, meta iOS (viewport-fit, apple-touch-icon, display standalone), safe-area.
 - ✅ App installable et offline impeccable sur iPhone.
 
-### M11 — Finitions
+### M11 — Finitions ✅
 Onboarding/first-run, états vides, accessibilité, dark mode.
+- ✅ Revue M11 (v1 complète) : les 4 points consolidés traités + bonus dark mode, onboarding, a11y focus.
+  - **Persistance bannière d'installation** (revue M10) : clé `comptons:install-dismissed` (clés localStorage centralisées dans `lib/storage.ts`).
+  - **Passe minuit** (revue M3) : hook `useToday()` — timer jusqu'à minuit (+5 ms) + `visibilitychange` ; utilisé partout où la date du jour compte.
+  - **Pagination historique** (revue M6) : `PAGE_SIZE = 30` + « Charger plus (N entrées plus anciennes) », reset au changement de section.
+  - **Stopwatch global** (revue M7) : logique pure `lib/stopwatch.ts` (horodatages, pas de compteur) + store Zustand ; survit aux changements de vue / bascules d'app ; indicateur temps réel sur la carte (⏱ allumé, « Chrono en cours · mm:ss ») ; un seul chrono à la fois (écran « Un chrono est déjà en cours pour X » + « Voir ce chrono ») ; annulation avec confirmation (2 taps) ; tests `stopwatch:check`.
+  - **Bonus** : dark mode (Système/Clair/Sombre, persisté, appliqué avant 1er rendu → pas de flash, `@custom-variant dark` Tailwind v4, `color-scheme` natifs, meta theme-color dynamique) ; onboarding 1er lancement (1 seule fois) ; anneau `:focus-visible` ; point revue M4 n°2 (▼ désactivé sur la dernière section active) aussi traité.
+  - **Nouveau check** : `offline:check` (intégrité du précache : chaque fichier de `dist/` est pré-caché → 100 % offline vérifié).
 
 
-#### 📌 Revue M10 + consolidation des points « à traiter en M11 »
+#### 📌 Revue M10 + consolidation des points « à traiter en M11 » — ✅ TOUS TRAITÉS (revue M11 ci-dessus)
 1. **Bannière d'installation (revue M10)** : le masquage (×) n'est pas persisté → la suggestion est re-proposée à chaque rechargement. Persister le masquage dans localStorage.
 2. **Passe minuit (revue M3)** : TodayView ne se met pas à jour à minuit (dateLabel calculé au chargement du module + today recalculé à chaque render sans re-render à minuit) → timer à minuit ou re-calc au retour au foreground (visibilitychange).
 3. **Pagination de l'historique (revue M6)** : la vue détail charge toutes les entrées de la section → prévoir un « Charger plus » (ou plafonnement) pour les historiques longs.
@@ -239,15 +246,15 @@ Onboarding/first-run, états vides, accessibilité, dark mode.
 
 ## 8. Critères d'acceptation (v1)
 
-- [ ] Installable sur iPhone (écran d'accueil) et **100 % hors ligne**.
-- [ ] Interface **100 % en français**.
-- [ ] Création **libre** de sections typées (compteur / durée / quantité) avec unité, couleur, icône, objectifs.
-- [ ] Ajout d'entrées avec valeur, horaire, note ; **stopwatch** pour les durées.
-- [ ] **Heatmap** type GitHub par section + commutateur de période.
-- [ ] **Stats** (total, moyenne, record, série) + **objectifs** jour/semaine/mois avec jauges.
-- [ ] **Historique** des entrées (édition / suppression).
-- [ ] **Export/Import** JSON + export **CSV**.
-- [ ] Données **persistantes** et **privées** (local IndexedDB).
+- [x] Installable sur iPhone (écran d'accueil) et **100 % hors ligne**.
+- [x] Interface **100 % en français**.
+- [x] Création **libre** de sections typées (compteur / durée / quantité) avec unité, couleur, icône, objectifs.
+- [x] Ajout d'entrées avec valeur, horaire, note ; **stopwatch** pour les durées.
+- [x] **Heatmap** type GitHub par section + commutateur de période.
+- [x] **Stats** (total, moyenne, record, série) + **objectifs** jour/semaine/mois avec jauges.
+- [x] **Historique** des entrées (édition / suppression).
+- [x] **Export/Import** JSON + export **CSV**.
+- [x] Données **persistantes** et **privées** (local IndexedDB).
 
 ## 9. Identité de l'app (✅ validée)
 
@@ -258,6 +265,7 @@ Onboarding/first-run, états vides, accessibilité, dark mode.
 > Impacte M1 (manifest) et M10 (icônes). À respecter dans `vite.config.ts`, `public/icons/`, `index.html`.
 
 ## 10. Statut
-- **M1 → M10 ✅ validés. M11 (finitions) en cours.**
+- **M1 → M11 ✅ TOUS VALIDÉS. v1 complète, prête pour déploiement (Netlify) et tests sur vrai iPhone.**
+- **Post-v1 (facultatif, non bloquant)** : `fr.sectionForm.deleteConfirm` utilise la notation parenthésée « N entrée(s) seront définitivement supprimée(s) » → en faire un vrai pluriel fonction de n (cohérence avec `activeCount`, `streakValue`, `loadMoreCount`).
 - **`PLAN.md` (à la racine du projet) est la source de vérité** — plus de copie dans `.opencode`.
 - Procédure : valider chaque milestone avant de passer au suivant ; consigner les rappels de revue sous le milestone concerné.
