@@ -1,32 +1,37 @@
-# React + TypeScript + Vite
+# Comptons
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+PWA de comptage **flexible** : suivez n'importe quoi (tractions, gainage, calories, temps de travail…) avec **heatmap de suivi**, **statistiques** et **objectifs**.
 
-Currently, two official plugins are available:
+- 📱 **Installable sur iPhone** (écran d'accueil), interface mobile-first
+- 📴 **100 % hors ligne** : données stockées localement (IndexedDB), sans compte
+- 🇫🇷 **Interface 100 % en français**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack
 
-## React Compiler
+- [Vite](https://vite.dev/) + [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
+- [Dexie.js](https://dexie.org/) (IndexedDB)
+- [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (service worker, manifest, offline)
+- [Tailwind CSS](https://tailwindcss.com/)
+- [date-fns](https://date-fns.org/), [Zustand](https://zustand.docs.pmnd.rs/)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Développement
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev        # serveur de dev (http://localhost:5173)
+npm run build      # build de production (tsc + vite, génère le SW PWA)
+npm run preview    # sert le build de production (pour tester l'offline)
+npm run icons      # régénère les icônes PWA (scripts/generate-icons.mjs)
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+> Pour tester le mode hors ligne : `npm run build && npm run preview`, puis couper le réseau dans DevTools.
+
+## Plan de développement
+
+Voir [PLAN.md](./PLAN.md) — milestones M1 → M11.
+
+## Identité
+
+- Nom : **Comptons**
+- Couleur d'accent : émeraude `#10b981`
+- Icône : grille de carrés blancs (style heatmap) sur fond émeraude
