@@ -51,6 +51,28 @@ export const fr = {
     notFound: 'Section introuvable.',
   },
 
+  /** Statistiques de la période visible (détail section, M8). */
+  stats: {
+    title: 'Statistiques',
+    total: 'Total',
+    average: 'Moyenne',
+    averageHint: 'par jour actif',
+    record: 'Record',
+    recordHint: 'meilleur jour',
+    streak: 'Série en cours',
+    streakHint: 'jours d’affilée',
+  },
+
+  /** Jauges d’objectifs jour / semaine / mois (détail section, M8). */
+  goals: {
+    title: 'Objectifs',
+    day: 'Jour',
+    week: 'Semaine',
+    month: 'Mois',
+    none: 'Aucun objectif défini pour cette section.',
+    reached: 'Atteint',
+  },
+
   stopwatch: {
     title: 'Chronomètre',
     start: 'Démarrer',

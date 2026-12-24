@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { addEntry } from '../db/dexie'
 import { fr } from '../i18n/fr'
-import { todayISO } from '../lib/dates'
+import { nowHHmm, todayISO } from '../lib/dates'
 import { formatSectionValue } from '../lib/format'
 import { useStore } from '../store/useStore'
 import type { Section } from '../types'
 import EntryForm from './EntryForm'
 import ProgressBar from './ProgressBar'
+import Stopwatch from './Stopwatch'
 
 interface SectionCardProps {
   section: Section
@@ -20,6 +21,7 @@ interface SectionCardProps {
  */
 export default function SectionCard({ section, dayTotal }: SectionCardProps) {
   const [formOpen, setFormOpen] = useState(false)
+  const [stopwatchOpen, setStopwatchOpen] = useState(false)
   const openSection = useStore((s) => s.openSection)
   const today = todayISO()
   const goal = section.goalDaily
@@ -59,19 +61,55 @@ export default function SectionCard({ section, dayTotal }: SectionCardProps) {
             )}
           </div>
         </button>
-        <button
-          type="button"
-          aria-label={`${fr.today.add} : ${section.name}`}
-          onClick={() => setFormOpen((o) => !o)}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xl leading-none text-accent-dark transition-colors active:bg-accent active:text-white"
-        >
-          {formOpen ? '×' : '+'}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {/* Revue M7 n°1 : raccourci minuteur sans ouvrir le détail (durées) */}
+          {section.type === 'duration' && (
+            <button
+              type="button"
+              aria-label={`${fr.stopwatch.title} : ${section.name}`}
+              onClick={() => {
+                setStopwatchOpen((o) => !o)
+                setFormOpen(false)
+              }}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-lg text-neutral-600 transition-colors active:bg-neutral-200"
+            >
+              ⏱
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={`${fr.today.add} : ${section.name}`}
+            onClick={() => {
+              setFormOpen((o) => !o)
+              setStopwatchOpen(false)
+            }}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xl leading-none text-accent-dark transition-colors active:bg-accent active:text-white"
+          >
+            {formOpen ? '×' : '+'}
+          </button>
+        </div>
       </div>
 
       {goal != null && goal > 0 && (
         <div className="mt-3">
           <ProgressBar value={dayTotal} max={goal} color={section.color} />
+        </div>
+      )}
+
+      {stopwatchOpen && (
+        <div className="mt-3">
+          <Stopwatch
+            onComplete={(seconds) => {
+              void addEntry({
+                sectionId: section.id,
+                date: today,
+                time: nowHHmm(),
+                value: seconds, // secondes exactes (rappel revue M3)
+              })
+              setStopwatchOpen(false)
+            }}
+            onCancel={() => setStopwatchOpen(false)}
+          />
         </div>
       )}
 

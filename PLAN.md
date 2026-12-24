@@ -200,6 +200,11 @@ Minuteur start/pause/stop pour les sections `duration` ; le temps écoulé devie
 Total, moyenne, record (meilleur jour), série en cours (streak) ; jauges de progression jour/semaine/mois.
 - ✅ Suivi + objectifs visuels.
 
+
+#### 📌 Rappels issus de la revue M7 (à prendre en compte)
+1. **Stopwatch accessible uniquement depuis la vue détail** : l'ajout rapide (SectionCard, vue « Aujourd'hui ») propose toujours la saisie manuelle seule pour les sections `duration`. Suggestion (M8 ou M11) : ajouter un raccourci ⏱ dans la carte pour lancer le chronomètre sans ouvrir le détail.
+2. **Stopwatch perdu si on quitte la vue** : si l'utilisateur repart (bouton retour) ou bascule d'app pendant un chrono en cours, le temps est perdu (composant démonté). À traiter en M11 : garde le chrono dans le store global (Zustand) + avertissement ou reprise à la réouverture.
+
 ### M9 — Export / Import
 Export JSON (backup complet : sections + entries) + export CSV (entrées) ; import JSON (fusion/replace) avec validation.
 - ✅ Sauvegarde et migration d'appareil possibles.

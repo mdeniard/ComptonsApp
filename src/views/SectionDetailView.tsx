@@ -1,12 +1,16 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { parseISO } from 'date-fns'
 import EntryForm from '../components/EntryForm'
+import GoalGauges from '../components/GoalGauges'
 import Heatmap from '../components/Heatmap'
 import HistoryList from '../components/HistoryList'
+import StatsCard from '../components/StatsCard'
 import Stopwatch from '../components/Stopwatch'
 import { addEntry, db, entriesForSectionRange, getSection } from '../db/dexie'
 import { fr } from '../i18n/fr'
-import { nowHHmm, todayISO } from '../lib/dates'
+import { computeStats, computeStreak, sumBetween } from '../lib/aggregate'
+import { nowHHmm, startOfWeekMonday, toLocalISODate, todayISO } from '../lib/dates'
 import {
   buildHeatmapDays,
   goalMarkerColor,
@@ -54,7 +58,8 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
     return map
   }, [sectionId, period, today])
 
-  const loading = section === undefined || totalsByDate === undefined
+  const loading =
+    section === undefined || totalsByDate === undefined || entries === undefined
   if (loading) {
     return (
       <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center text-sm text-neutral-400">
@@ -80,6 +85,22 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   const days = buildHeatmapDays(totalsByDate, section.goalDaily, period)
   const periodTotal = days.reduce((t, d) => (d.inFuture ? t : t + d.total), 0)
   const selectedDay = selectedDate ? days.find((d) => d.date === selectedDate) : undefined
+
+  // M8 — Statistiques sur la période visible (totaux déjà agrégés ci-dessus).
+  const stats = computeStats(totalsByDate)
+  // M8 — Série en cours : sur l'ensemble des dates ayant des entrées
+  // (déjà chargées en mémoire pour l'historique, pas de requête en plus).
+  const streak = useMemo(
+    () => computeStreak(new Set(entries.map((e) => e.date)), today),
+    [entries, today],
+  )
+  // M8 — Totaux courants pour les jauges d'objectifs (jour / semaine / mois en cours).
+  // La semaine commence le lundi (semaine française) ; le mois le 1er.
+  const weekStart = toLocalISODate(startOfWeekMonday(parseISO(today)))
+  const monthStart = today.slice(0, 8) + '01'
+  const dayTotal = totalsByDate.get(today) ?? 0
+  const weekTotal = sumBetween(totalsByDate, weekStart, today)
+  const monthTotal = sumBetween(totalsByDate, monthStart, today)
 
   return (
     <div className="space-y-4">
@@ -156,6 +177,17 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
           </div>
         )}
       </section>
+
+      {/* Statistiques (M8) — sur la période visible, comme la heatmap */}
+      <StatsCard section={section} stats={stats} streak={streak} period={period} />
+
+      {/* Objectifs jour / semaine / mois (M8) */}
+      <GoalGauges
+        section={section}
+        dayTotal={dayTotal}
+        weekTotal={weekTotal}
+        monthTotal={monthTotal}
+      />
 
       {/* Historique des entrées (M6) */}
       <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
