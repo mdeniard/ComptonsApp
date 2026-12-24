@@ -74,6 +74,17 @@ export const fr = {
     reached: 'Atteint',
   },
 
+  /** PWA : suggestion d'installation + hors ligne (M10). */
+  pwa: {
+    installTitle: 'Installer Comptons',
+    installText: 'Ajoutez l’app à votre écran d’accueil : plein écran, plus rapide, 100 % hors ligne.',
+    install: 'Installer',
+    dismiss: 'Masquer cette suggestion',
+    iosStep1: 'Appuyez sur le bouton Partager',
+    iosStep2: 'puis sur « Sur l’écran d’accueil ».',
+    offline: 'Hors ligne — vos données restent sur cet appareil.',
+  },
+
   /** Données : export / import (paramètres, M9). */
   data: {
     title: 'Données',

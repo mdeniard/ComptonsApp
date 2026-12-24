@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import InstallBanner from './components/InstallBanner'
+import OfflineNotice from './components/OfflineNotice'
 import TabBar from './components/TabBar'
 import { useStore } from './store/useStore'
 import SectionDetailView from './views/SectionDetailView'
@@ -27,6 +29,9 @@ function App() {
         className="flex-1 overflow-y-auto px-4 pb-6"
         style={{ paddingTop: 'max(env(safe-area-inset-top), 1rem)' }}
       >
+        {/* M10 : réassurance hors ligne + suggestion d'installation */}
+        <OfflineNotice />
+        <InstallBanner />
         {content}
       </main>
       <TabBar />
