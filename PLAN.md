@@ -1,0 +1,207 @@
+# CountingApp — Plan de développement
+
+> Document de référence ("le cerveau") pour développer l'app. À suivre par l'agent de codage, milestone par milestone.
+
+## 1. Résumé du projet
+
+**PWA** (Progressive Web App) installable sur iPhone, **100 % hors ligne**, **interface en français**.
+
+Objectif : une app de comptage **flexible** où l'utilisateur crée des « sections » (trackers) pour suivre **n'importe quoi** (tractions, gainage, calories, temps de travail, etc.), avec **heatmap de suivi**, **statistiques** et **objectifs**.
+
+### Décisions clés (validées avec l'utilisateur)
+| Point | Choix |
+|---|---|
+| Forme | PWA (installable écran d'accueil iPhone, offline) |
+| Stockage | **Local uniquement** (IndexedDB), 100 % privé, offline, sans compte |
+| Flexibilité | Sections **libre-service** : chaque section est un tracker typé (compteur / durée / quantité) défini par l'utilisateur |
+| Visualisation | Heatmap type **GitHub** + **stats** + **objectifs** |
+| Objectifs | Par **période** (jour / semaine / mois) par section |
+| Utilisateurs | **Monoprofile** (1 personne, 1 appareil) |
+| Sauvegarde | Export/Import **JSON** + export **CSV** |
+| Langue | Interface **100 % français** |
+| Durées | **Minuteur intégré** (stopwatch) + saisie manuelle |
+| Horaires | Chaque entrée porte un **horaire** |
+
+## 2. Stack technique
+
+- **Vite + React + TypeScript** — build, SPA
+- **Dexie.js** — wrapper IndexedDB (stockage structuré, migrations versionnées, index)
+- **@vite-pwa/vite-pwa** — service worker, manifest, offline
+- **Tailwind CSS** — styling rapide et cohérent
+- **date-fns** — manipulation de dates (locales)
+- **Zustand** — état global léger (ou hooks React si simplifié)
+- **(optionnel) Recharts** — courbes de tendance pour les stats
+
+> Justification : PWA → Vite/React/TS + vite-pwa est le combo le plus éprouvé, simple à déployer (statique, hostable n'importe où : Netlify, GitHub Pages, Vercel…). Dexie pour une vraie base locale avec migrations (data qui doit survivre aux évolutions).
+
+## 3. Modèle de données
+
+### Table `sections` (les trackers)
+| Champ | Type | Description |
+|---|---|---|
+| `id` | string (uuid) | clé primaire |
+| `name` | string | « Tractions », « Gainage »… |
+| `type` | `'count' \| 'duration' \| 'quantity'` | type de valeur |
+| `unit` | string? | « reps », « min », « kcal », « h »… |
+| `icon` | string? | emoji |
+| `color` | string? | couleur (heatmap / cartes) |
+| `goalDaily` | number? | cible / jour (en unité de base) |
+| `goalWeekly` | number? | cible / semaine |
+| `goalMonthly` | number? | cible / mois |
+| `sortIndex` | number | ordre d'affichage |
+| `archived` | boolean | archivé ? |
+| `createdAt` / `updatedAt` | number | timestamps (ms) |
+
+> Pour `type: 'duration'`, la valeur est stockée en **secondes** (affichage en minutes).
+> Pour `type: 'quantity'`, valeur décimale + `unit`.
+> Pour `type: 'count'`, valeur entière.
+
+### Table `entries`
+| Champ | Type | Description |
+|---|---|---|
+| `id` | string (uuid) | clé primaire |
+| `sectionId` | string | FK → `sections.id` |
+| `date` | string | `'YYYY-MM-DD'` (date **locale**) |
+| `time` | string? | `'HH:mm'` (horaire) |
+| `value` | number | quantité (en unité de base de la section) |
+| `note` | string? | note optionnelle |
+| `createdAt` | number | timestamp (ms) |
+
+> **Règle d'agrégation** : le total journalier d'une section = somme des `value` de ses entrées du jour. Le modèle est uniforme quel que soit le type de section (plusieurs entrées/jour possibles : ex. tractions matin + soir).
+
+### Index Dexie
+- `entries`: `++id`, `sectionId`, `[sectionId+date]`, `date`
+- `sections`: `++id`, `sortIndex`, `archived`
+
+### Migrations
+Versions Dexie (`.version(n)`) pour évoluer le schéma sans perdre les données. Toujours versionner.
+
+## 4. Architecture / structure de fichiers
+
+```
+CountingApp/
+  index.html
+  public/
+    icons/                 # icônes PWA (192, 512) + apple-touch-icon
+  src/
+    main.tsx
+    App.tsx                # routing + layout + barre d'onglets
+    types/index.ts         # Section, Entry, enums, types d'objectif
+    db/
+      dexie.ts             # schéma Dexie + versions/migrations + helpers CRUD
+      seed.ts              # données démo optionnelles (1ères lances)
+    lib/
+      dates.ts             # helper dates locales (YYYY-MM-DD, semaine/mois)
+      aggregate.ts         # totaux jour / semaine / mois, moyenne, record, streak
+      heatmap.ts           # calcul des intensités de la heatmap
+      format.ts            # formatage nombre / durée / unités
+      exportImport.ts      # export JSON + CSV, import JSON (validation)
+    store/
+      useStore.ts          # état global (Zustand) : sections actives, vue courante
+    components/
+      Heatmap.tsx          # composant heatmap type GitHub
+      ProgressBar.tsx      # jauge de progression
+      SectionCard.tsx      # carte section (vue Aujourd'hui)
+      EntryForm.tsx        # formulaire d'ajout (valeur + horaire + note)
+      Stopwatch.tsx        # minuteur start/pause/stop
+      NumberStepper.tsx    # incrément/décrément rapide
+      (autres: Modal, EmptyState, TabBar, PeriodSwitch…)
+    views/
+      TodayView.tsx        # vue « Aujourd'hui »
+      SectionDetailView.tsx# détail section (heatmap, stats, objectifs, historique)
+      SettingsView.tsx     # paramètres (gestion sections, export/import)
+    i18n/
+      fr.ts                # TOUTES les chaînes d'interface en français
+  vite.config.ts           # config vite-pwa, manifest, PWA
+  package.json
+```
+
+## 5. Écrans / vues
+
+1. **Aujourd'hui (Home)** — liste des sections ; pour chacune : total du jour, bouton d'ajout rapide, mini-jauge vs objectif du jour.
+2. **Détail section** — heatmap (commutateur mois / trimestre / année), stats (total, moyenne, record, série), objectifs jour/semaine/mois avec jauges, historique des entrées (groupé par jour), ajout d'entrée (+ stopwatch si durée).
+3. **Paramètres** — gestion des sections (créer, renommer, réordonner, archiver, supprimer, modifier type/unité/couleur/iconne/objectifs), export/import, à propos.
+
+**Navigation** : barre d'onglets basse (Aujourd'hui | Paramètres). Le détail d'une section est une vue « push » (retour au tap).
+
+## 6. Milestones (ordre de réalisation — chaque étape = un livrable testable)
+
+> L'agent de codage doit livrer et valider **chaque milestone avant de passer au suivant**.
+
+### M1 — Scaffold
+Vite + React + TS, Tailwind, @vite-pwa, structure de dossiers, layout de base + barre d'onglets, interface française (i18n), manifest + icônes.
+- ✅ L'app se charge, s'installe (PWA) et est accessible hors ligne.
+
+### M2 — Couche données
+Schéma Dexie (`sections`, `entries`), index, versions/migrations, helpers CRUD, seed de données démo.
+- ✅ On peut créer/lire/mettre à jour/supprimer sections et entrées dans la DB, et relancer l'app sans perte.
+
+### M3 — Vue « Aujourd'hui » + ajout d'entrée
+Liste des sections avec total du jour ; formulaire d'ajout rapide (valeur + horaire + note), persisté en DB.
+- ✅ Ajouter une entrée met à jour le total du jour en direct.
+
+### M4 — Gestion des sections
+Créer / éditer / archiver / supprimer / réordonner ; champs `name`, `type`, `unit`, `icon`, `color`, objectifs.
+- ✅ L'utilisateur définit librement ses propres sections (libre-service).
+
+### M5 — Détail section + Heatmap
+Calcul des totaux journaliers ; composant heatmap type GitHub ; commutateur de période (mois/trimestre/année) ; légende.
+- ✅ Heatmap fidèle, lisible et performante.
+
+### M6 — Historique des entrées
+Liste chronologique des entrées d'une section, groupée par jour ; édition/suppression d'une entrée.
+- ✅ Historique complet et modifiable.
+
+### M7 — Stopwatch (durées)
+Minuteur start/pause/stop pour les sections `duration` ; le temps écoulé devient une entrée (en secondes).
+- ✅ Gainage / temps de travail chronométrables.
+
+### M8 — Stats & objectifs
+Total, moyenne, record (meilleur jour), série en cours (streak) ; jauges de progression jour/semaine/mois.
+- ✅ Suivi + objectifs visuels.
+
+### M9 — Export / Import
+Export JSON (backup complet : sections + entries) + export CSV (entrées) ; import JSON (fusion/replace) avec validation.
+- ✅ Sauvegarde et migration d'appareil possibles.
+
+### M10 — Polish PWA
+Manifest, icônes, offline, prompt d'installation, meta iOS (viewport-fit, apple-touch-icon, display standalone), safe-area.
+- ✅ App installable et offline impeccable sur iPhone.
+
+### M11 — Finitions
+Onboarding/first-run, états vides, accessibilité, dark mode.
+
+## 7. Décisions de conception / notes (à respecter)
+
+- **Couleur de la heatmap** : intensité = valeur / **max de la période visible** (style GitHub), **+ repère distinct pour « objectif du jour atteint »**. *(Validé.)*
+- **Objectifs** : **par section seulement** (pas d'objectif global toutes sections confondues). *(Validé.)*
+- **Hébergement** : **Netlify** (statique, gratuit, HTTPS — requis pour PWA/offline). *(Validé.)*
+- **Timezone** : toujours en **date locale** (`'YYYY-MM-DD'`), **pas de UTC**, pour éviter les décalages de jour.
+- **Migration des données** : versions Dexie obligatoires à chaque évolution du schéma.
+- **Performance** : index `[sectionId+date]` ; agréger uniquement sur la période visible (pas tout l'historique).
+- **Spécificités iOS PWA** : icônes + meta tags, mode `standalone`, safe-area (encombrements de l'iPhone), tester l'installation et l'offline sur un vrai iPhone.
+- **Format des durées** : stockées en secondes, affichées en `h min` ou `min s` selon la grandeur.
+
+## 8. Critères d'acceptation (v1)
+
+- [ ] Installable sur iPhone (écran d'accueil) et **100 % hors ligne**.
+- [ ] Interface **100 % en français**.
+- [ ] Création **libre** de sections typées (compteur / durée / quantité) avec unité, couleur, icône, objectifs.
+- [ ] Ajout d'entrées avec valeur, horaire, note ; **stopwatch** pour les durées.
+- [ ] **Heatmap** type GitHub par section + commutateur de période.
+- [ ] **Stats** (total, moyenne, record, série) + **objectifs** jour/semaine/mois avec jauges.
+- [ ] **Historique** des entrées (édition / suppression).
+- [ ] **Export/Import** JSON + export **CSV**.
+- [ ] Données **persistantes** et **privées** (local IndexedDB).
+
+## 9. Identité de l'app (✅ validée)
+
+- **Nom** : **« Comptons »**
+- **Couleur d'accent** : **émeraude** `#10b981`
+- **Icône** : grille de points carrés (évoque la heatmap) / tally-marks, sur fond émeraude.
+
+> Impacte M1 (manifest) et M10 (icônes). À respecter dans `vite.config.ts`, `public/icons/`, `index.html`.
+
+## 10. Statut
+- **Plan complet et entièrement validé** (décisions, data model, milestones, identité).
+- **Prêt à transmettre à l'agent de codage** → réaliser **M1 → M11 dans l'ordre**, valider chaque milestone avant de passer au suivant.
