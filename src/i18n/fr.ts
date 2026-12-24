@@ -15,6 +15,17 @@ export const fr = {
 
   today: {
     title: "Aujourd'hui",
+    goalLabel: 'Objectif du jour',
+    goalReached: 'Objectif atteint',
+    noEntryToday: 'Aucune entrée',
+    add: 'Ajouter',
+    form: {
+      valueLabel: 'Valeur',
+      durationLabel: 'Durée (minutes)',
+      timeLabel: 'Horaire',
+      noteLabel: 'Note (optionnel)',
+    },
+    loading: 'Chargement…',
     noSections: {
       title: 'Aucune section',
       text: 'Créez votre première section pour commencer à suivre (tractions, gainage, calories…).',

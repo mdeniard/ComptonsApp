@@ -1,5 +1,9 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import EmptyState from '../components/EmptyState'
+import SectionCard from '../components/SectionCard'
+import { listSections, db } from '../db/dexie'
 import { fr } from '../i18n/fr'
+import { todayISO } from '../lib/dates'
 import { useStore } from '../store/useStore'
 
 const dateLabel = new Intl.DateTimeFormat('fr-FR', {
@@ -8,24 +12,62 @@ const dateLabel = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',
 }).format(new Date())
 
-/** Vue « Aujourd'hui » (PLAN.md §5) — les totaux par section arrivent au M3. */
+/**
+ * Vue « Aujourd'hui » (PLAN.md §5, M3).
+ *
+ * Les lectures passent par `useLiveQuery` (dexie-react-hooks) : chaque
+ * écriture dans IndexedDB (ajout d'entrée, seed, modification…) ré-exécute
+ * automatiquement les requêtes et met à jour l'UI en direct.
+ */
 export default function TodayView() {
   const goSettings = useStore((s) => s.goSettings)
+  const today = todayISO()
+
+  // Sections actives (non archivées), triées — réactif (seed inclus).
+  const sections = useLiveQuery(() => listSections(), [])
+
+  // Totaux du jour par sectionId : une seule requête pour toutes les sections.
+  const totalsBySection = useLiveQuery(async () => {
+    const entries = await db.entries.where('date').equals(today).toArray()
+    const map = new Map<number, number>()
+    for (const e of entries) {
+      map.set(e.sectionId, (map.get(e.sectionId) ?? 0) + e.value)
+    }
+    return map
+  }, [today])
+
+  const loading = sections === undefined || totalsBySection === undefined
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <header>
         <h1 className="text-2xl font-bold tracking-tight text-neutral-900">{fr.app.name}</h1>
         <p className="mt-0.5 text-sm capitalize text-neutral-500">{dateLabel}</p>
       </header>
 
-      <EmptyState
-        emoji="📊"
-        title={fr.today.noSections.title}
-        text={fr.today.noSections.text}
-        actionLabel={fr.today.noSections.cta}
-        onAction={goSettings}
-      />
+      {loading ? (
+        <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center text-sm text-neutral-400">
+          {fr.today.loading}
+        </div>
+      ) : sections.length === 0 ? (
+        <EmptyState
+          emoji="📊"
+          title={fr.today.noSections.title}
+          text={fr.today.noSections.text}
+          actionLabel={fr.today.noSections.cta}
+          onAction={goSettings}
+        />
+      ) : (
+        <div className="space-y-3">
+          {sections.map((section) => (
+            <SectionCard
+              key={section.id}
+              section={section}
+              dayTotal={totalsBySection.get(section.id) ?? 0}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
