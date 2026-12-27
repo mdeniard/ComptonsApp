@@ -7,14 +7,16 @@ PWA de comptage **flexible** : suivez n'importe quoi (tractions, gainage, calori
 - 🇫🇷 **Interface 100 % en français**
 - 🌗 **Thème clair / sombre** (suit le système)
 
-> **v1.1** — plan de développement M1 → M12 validé (voir [PLAN.md](./PLAN.md)).
+> **v1.2** — plan de développement M1 → M13 validé (voir [PLAN.md](./PLAN.md)).
 
 ## Fonctionnalités
 
 - **Sections typées libre-service** : compteur (tractions…), durée (gainage…), quantité (eau, calories…) — chacune avec son unité, son icône, sa couleur
 - **Ajout d'entrées** : valeur + horaire + note optionnelle ; valeurs rapides (+5 / +10 / +20) sur la vue « Aujourd'hui »
 - **Stopwatch global** pour les sections durée : start / pause / stop, survit aux changements d'écran et aux bascules d'app, enregistre les secondes exactes
-- **Heatmap type GitHub** par section : périodes mois / trimestre / année / **tout temps** (fenêtre adaptée à la 1ʳᵉ entrée, plafonnée à 3 ans), repère « objectif du jour atteint »
+- **Heatmap type GitHub** par section, en **grille verticale** (7 colonnes Lun → Dim, zéro scroll horizontal, séparateurs de mois) : périodes **mois / année / tout temps** (fenêtre adaptée à la 1ʳᵉ entrée, plafonnée à 3 ans), repère « objectif du jour atteint » = objectif **en vigueur le jour concerné**
+- **Courbe de progression** (alternative à la heatmap, commutateur « Heatmap | Courbe » persisté) : totaux journaliers (aire + ligne, couleur de la section) + **ligne d'objectif en pointillés, tracée en escalier**, tooltip FR
+- **Historique des objectifs** : changer d'objectif ne réévalue pas le passé — chaque jour conserve l'objectif de l'époque (heatmap + courbe) ; un changement d'objectif est signalé par un hint
 - **Statistiques** sur la période visible : total, moyenne par jour actif, meilleur jour (record), série en cours — en « tout temps », l'historique **complet** de la section
 - **Groupes de sections** (regroupement visuel) : organiser « Aujourd'hui » en en-têtes (sport, alimentation…), attribuable depuis la fiche section
 - **Objectifs** jour / semaine / mois par section, avec jauges de progression
@@ -28,7 +30,7 @@ PWA de comptage **flexible** : suivez n'importe quoi (tractions, gainage, calori
 - [Dexie.js](https://dexie.org/) (IndexedDB) + dexie-react-hooks (lecture réactive)
 - [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (service worker, manifest, offline)
 - [Tailwind CSS](https://tailwindcss.com/)
-- [date-fns](https://date-fns.org/), [Zustand](https://zustand.docs.pmnd.rs/)
+- [date-fns](https://date-fns.org/), [Zustand](https://zustand.docs.pmnd.rs/), [Recharts](https://recharts.org/) (courbe de progression)
 
 ## Démarrage
 
@@ -54,12 +56,13 @@ npm run icons      # régénère les icônes PWA (scripts/generate-icons.mjs)
 Chaque module porteur a ses tests automatisés (Node, sans framework) :
 
 ```bash
-npm run db:check        # couche données Dexie (54 checks : CRUD, cascade, migration v1→v2, groupes)
-npm run heatmap:check   # heatmap : intensités, périodes (dont « tout temps »), objectif du jour
+npm run db:check        # couche données Dexie (88 checks : CRUD, cascade, migrations v1→v2→v3, groupes, historique des objectifs, backup v3)
+npm run heatmap:check   # heatmap : intensités, périodes (dont « tout temps »), repères = objectif de l'époque
+npm run chart:check     # courbe de progression : fenêtre, totaux/jour, ligne d'objectif en escalier, état vide
 npm run aggregate:check # stats : total, moyenne, record, série (dont all time)
-npm run export:check    # export / import JSON v2 (groupes) + CSV (évasions, validation, compat v1)
+npm run export:check    # export / import JSON v3 (groupes + objectifs) + CSV (évasions, validation, compat v1/v2)
 npm run stopwatch:check # chronomètre : pause, reprise, horloge qui recule
-npm run render:check    # rendu React réel (happy-dom) : navigation, heatmap, groupes, ErrorBoundary
+npm run render:check    # rendu React réel (happy-dom) : navigation, heatmap verticale, groupes, changement d'objectif, courbe (commutateur), ErrorBoundary
 npm run offline:check   # intégrité du précache (à lancer après npm run build)
 ```
 
@@ -68,8 +71,8 @@ npm run offline:check   # intégrité du précache (à lancer après npm run bui
 ## Données et vie privée
 
 - Les données sont stockées **uniquement** dans l'**IndexedDB** de l'appareil — pas de serveur, pas de compte, pas d'analytics.
-- **Sauvegarde** : export **JSON** (backup complet : groupes + sections + entrées, format v2) et export **CSV** (entrées, convention Excel FR) dans Paramètres → Données.
-- **Import** : backup JSON avec validation stricte, mode **fusion** (upsert) ou **remplacement** ; les backups v1 (sans groupes) restent importables.
+- **Sauvegarde** : export **JSON** (backup complet : groupes + sections + historique des objectifs + entrées, format v3) et export **CSV** (entrées, convention Excel FR) dans Paramètres → Données.
+- **Import** : backup JSON avec validation stricte, mode **fusion** (upsert) ou **remplacement** ; les backups v1/v2 (sans historique d'objectifs) restent importables.
 - Chaque appareil / navigateur a « sa » base : pour migrer, exporter un backup sur l'ancien appareil, l'importer sur le nouveau.
 
 ## Déploiement (Netlify)
@@ -87,7 +90,7 @@ npm run offline:check   # intégrité du précache (à lancer après npm run bui
 
 ## Plan de développement
 
-Voir [PLAN.md](./PLAN.md) — milestones M1 → M11, tous validés (**v1 complète**).
+Voir [PLAN.md](./PLAN.md) — milestones M1 → M13, tous validés (**v1.2 complète**).
 
 ## Identité
 

@@ -11,7 +11,7 @@ Tu vas coder l'app **« Comptons »**, une PWA de comptage flexible. **Ce fichie
 3. **Contraintes** : interface **100 % en français** (toute chaîne utilisateur dans `src/i18n/fr.ts`), données **100 % locales** (IndexedDB, **pas de backend**), **100 % offline**.
 4. **Identité** : nom **« Comptons »**, couleur accent **émeraude `#10b981`**, icône grille de points / tally-marks.
 5. **Méthode** : déroule les milestones **dans l'ordre** (section 6). Chaque milestone = un livrable testable → termine-le, **valide son critère ✅**, montre le résultat (fait + comment tester), **puis** passe au suivant. Applique les « Rappels » concernés. **À chaque étape livrée : `npm run lint` à 0 erreur + batterie de checks au vert + commit** (le bug « écran noir » de la v1 — voir revue v1, M12 — aurait été attrapé par le lint, qui n'avait pas été relancé après M8).
-6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) 📝 PLANIFIÉ — à implémenter dans l'ordre A → B → C → D** (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression) ; chaque sous-étape livrée et validée avant la suivante (section 6).
+6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) ✅ TOUS VALIDÉS (2026-12-27)** — A → B → C → D livrés dans l'ordre (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression Recharts) ; chaque sous-étape livrée et validée avant la suivante (section 6).
 
 ## 1. Résumé du projet
 
@@ -369,7 +369,7 @@ L'utilisateur a testé la v1.1 en conditions réelles. Retours :
 
 ---
 
-### M13 — v1.2 : ergonomie mobile + profondeur d'analyse 📝 À FAIRE
+### M13 — v1.2 : ergonomie mobile + profondeur d'analyse ✅ TERMINÉ (2026-12-27)
 
 > **Ordre impératif : A → B → C → D.** Chaque sous-étape = livrable testable (lint + checks + commit) avant la suivante. B et C touchent tous deux la heatmap (B = mise en page, C = logique des repères) ; D profite des deux. Fin de M13 : statut §10 + README (fonctionnalités : heatmap verticale, courbe de progression, historique des objectifs, périodes mois/année/tout temps).
 
@@ -380,9 +380,9 @@ L'utilisateur a testé la v1.1 en conditions réelles. Retours :
 2. **Historique replié par défaut** (`SectionDetailView`) : la liste des entrées n'est plus affichée en continu → carte « Historique » avec compteur et bouton **« Voir l'historique »** qui **déplie** la liste existante (groupée par jour, paginée « Charger plus ») ; le même bouton **replie** (libellé « Masquer l'historique »). L'ajout d'entrée (bouton « + Ajouter une entrée ») reste visible au-dessus, non affecté. État **replié par défaut** à chaque ouverture de la vue. i18n : `fr.history.show` / `showCount(n)` / `hide`.
 
 **Critères d'acceptation M13-A** :
-- [ ] Commutateur = **Mois / Année / Tout temps** (pas de « Trimestre ») ; les 3 périodes fonctionnent (heatmap + stats).
-- [ ] Historique replié par défaut ; « Voir l'historique (N entrées) » déplie la liste paginée ; repliable ; l'ajout d'entrée reste accessible.
-- [ ] Lint 0 erreur ; `heatmap:check`, `aggregate:check`, `render:check` (mis à jour) au vert.
+- [x] Commutateur = **Mois / Année / Tout temps** (pas de « Trimestre ») ; les 3 périodes fonctionnent (heatmap + stats).
+- [x] Historique replié par défaut ; « Voir l'historique (N entrées) » déplie la liste paginée ; repliable ; l'ajout d'entrée reste accessible.
+- [x] Lint 0 erreur ; `heatmap:check`, `aggregate:check`, `render:check` (mis à jour) au vert.
 
 #### M13-B — Heatmap : grille verticale (ergonomie mobile)
 
@@ -396,9 +396,9 @@ L'utilisateur a testé la v1.1 en conditions réelles. Retours :
 5. `lib/heatmap.ts` : la logique de calcul (jours, intensités, niveaux) est **indépendante du layout** — ne pas la modifier ; seul le rendu du composant change.
 
 **Critères d'acceptation M13-B** :
-- [ ] **Aucun scroll horizontal** à 360 px de large pour les 3 périodes ; semaine courante en bas ; entêtes L M M J V S D alignés sur les colonnes.
-- [ ] Tap/sélection d'un jour + encart « Jour sélectionné » fonctionnels ; anneau « objectif atteint » visible ; légende inchangée.
-- [ ] Rendu clair + sombre cohérent (mêmes teintes) ; `render:check` étendu (layout vertical : 7 colonnes, séparateurs de mois).
+- [x] **Aucun scroll horizontal** à 360 px de large pour les 3 périodes ; semaine courante en bas ; entêtes L M M J V S D alignés sur les colonnes.
+- [x] Tap/sélection d'un jour + encart « Jour sélectionné » fonctionnels ; anneau « objectif atteint » visible ; légende inchangée.
+- [x] Rendu clair + sombre cohérent (mêmes teintes) ; `render:check` étendu (layout vertical : 7 colonnes, séparateurs de mois).
 
 #### M13-C — Historique des objectifs (le repère suit l'objectif **du jour**)
 
@@ -413,10 +413,10 @@ L'utilisateur a testé la v1.1 en conditions réelles. Retours :
 - **Backup** : `version: 3` + tableau `section_goals` (validation stricte : `sectionId` référencé, `validFrom` au format date, objectifs optionnels numériques ≥ 0) ; `BACKUP_FORMAT_VERSION = 3`. **Backups v1/v2 restant importables** (table absente → repli « objectif courant » à l'affichage). Merge = upsert par id ; replace = `clear()` inclus.
 
 **Critères d'acceptation M13-C** :
-- [ ] Changer l'objectif → **repères des jours passés inchangés** ; les jours à partir du jour du changement utilisent le nouvel objectif (scénarios `db:check` + `render:check`).
-- [ ] `goalOnDate` : aucune ligne → objectif courant ; lignes multiples → dernière ligne `validFrom ≤ D` (cas couverts par check).
-- [ ] Base v1/v2 montée en v3 sans perte ; roundtrip backup v3 (merge + replace) ; import v1/v2 OK (pas d'historique → repli objectif courant).
-- [ ] Hint affiché après changement d'objectif (chaîne dans `fr.ts`).
+- [x] Changer l'objectif → **repères des jours passés inchangés** ; les jours à partir du jour du changement utilisent le nouvel objectif (scénarios `db:check` + `render:check`).
+- [x] `goalOnDate` : aucune ligne → objectif courant ; lignes multiples → dernière ligne `validFrom ≤ D` (cas couverts par check).
+- [x] Base v1/v2 montée en v3 sans perte ; roundtrip backup v3 (merge + replace) ; import v1/v2 OK (pas d'historique → repli objectif courant).
+- [x] Hint affiché après changement d'objectif (chaîne dans `fr.ts`).
 
 #### M13-D — Courbe de progression (type de graphique alternatif)
 
@@ -429,10 +429,10 @@ L'utilisateur a testé la v1.1 en conditions réelles. Retours :
 6. Stats / jauges / historique : **inchangés** (la courbe remplace uniquement le rendu de la heatmap dans sa carte).
 
 **Critères d'acceptation M13-D** :
-- [ ] Commutateur Heatmap | Courbe fonctionnel, choix **persisté** après rechargement ; les 3 périodes fonctionnent avec la courbe.
-- [ ] Courbe lisible sur mobile (360 px) : aire + ligne, tooltip FR, ligne d'objectif en pointillés en escalier si objectif du jour défini.
-- [ ] Section sans données sur la période → état vide FR.
-- [ ] `npm run build` + `offline:check` au vert (100 % offline conservé) ; `render:check` couvre le commutateur + l'état vide (si le rendu Recharts n'est pas simulable sous happy-dom, la courbe elle-même est validée par test manuel — à consigner).
+- [x] Commutateur Heatmap | Courbe fonctionnel, choix **persisté** après rechargement ; les 3 périodes fonctionnent avec la courbe.
+- [x] Courbe lisible sur mobile (360 px) : aire + ligne, tooltip FR, ligne d'objectif en pointillés en escalier si objectif du jour défini. *(Rendu Recharts : `chart:check` (données) + build ; sous happy-dom le `ResponsiveContainer` mesure 0 px → la courbe elle-même est validée en lab (dev) — contrainte consignée, critère prévu.)*
+- [x] Section sans données sur la période → état vide FR.
+- [x] `npm run build` + `offline:check` au vert (100 % offline conservé) ; `render:check` couvre le commutateur + l'état vide (si le rendu Recharts n'est pas simulable sous happy-dom, la courbe elle-même est validée par test manuel — à consigner).
 
 **Post-M13 (backlog, non bloquant)** :
 - `fr.sectionForm.deleteConfirm` → vrai pluriel fonction de n (en attente depuis la v1).
@@ -488,11 +488,11 @@ L'utilisateur a testé la v1.1 en conditions réelles. Retours :
   - **M12-A** ✅ fix écran noir (bug hooks) + ErrorBoundary + `render:check` (preuve anti-régression démontrée) + lint obligatoire à chaque étape
   - **M12-B** ✅ période « Tout temps » (stats all time, heatmap adaptative plafonnée à 156 semaines)
   - **M12-C** ✅ groupes de sections (table `groups`, Dexie v2 no-op, UI, export/import v2)
-- **M13 (v1.2) 📝 PLANIFIÉ — en attente d'implémentation** par l'agent « code », dans l'ordre (revue v1.1, section 6) :
-  - **M13-A** périodes **Mois / Année / Tout temps** (retrait « Trimestre ») + **historique replié** par défaut
-  - **M13-B** heatmap en **grille verticale** (7 colonnes Lun→Dim, carrés 14 px, séparateurs de mois, zéro scroll horizontal)
-  - **M13-C** **historique des objectifs** (table `section_goals`, Dexie v3 no-op, repères = objectif en vigueur le jour concerné, backup v3)
-  - **M13-D** **courbe de progression** (Recharts, totaux/jour, ligne d'objectif en escalier, commutateur persisté, PWA vérifiée)
+- **M13 (v1.2) ✅ TOUS VALIDÉS** — livrés dans l'ordre A → B → C → D, chaque sous-étape testée + commitée avant la suivante (2026-12-27) :
+  - **M13-A** ✅ périodes **Mois / Année / Tout temps** (retrait « Trimestre ») + **historique replié** par défaut (commit `8c8dac6`)
+  - **M13-B** ✅ heatmap en **grille verticale** (7 colonnes Lun→Dim, carrés 14 px, séparateurs de mois, zéro scroll horizontal) (commit `f1d0d5a`)
+  - **M13-C** ✅ **historique des objectifs** (table `section_goals`, Dexie v3 no-op, `goalOnDate`, repères = objectif en vigueur le jour concerné, hint FR, backup v3) (commit `4f3b89c`)
+  - **M13-D** ✅ **courbe de progression** (Recharts 3.11.3, totaux/jour, ligne d'objectif en escalier, commutateur persisté `comptons:chart`, état vide FR, PWA vérifiée — `chart:check` nouveau, 17 checks) (commit `4af4756`). *Rendu Recharts non simulable sous happy-dom (ResponsiveContainer 0 px) : la courbe elle-même est validée en lab ; la contrainte est consignée (critère M13-D).*
 - **Post-v1.2 (facultatif, non bloquant)** :
   - `fr.sectionForm.deleteConfirm` utilise la notation parenthésée « N entrée(s) seront définitivement supprimée(s) » → en faire un vrai pluriel fonction de n (cohérence avec `activeCount`, `streakValue`, `loadMoreCount`).
   - Courbe **cumulée** commutable avec le journalier (M13-D backlog).
