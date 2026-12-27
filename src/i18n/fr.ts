@@ -52,6 +52,13 @@ export const fr = {
     notFound: 'Section introuvable.',
   },
 
+  /** Écran d'erreur global (M12-A ErrorBoundary — jamais d'écran noir). */
+  error: {
+    title: 'Oups…',
+    text: 'Une erreur inattendue s’est produite.',
+    retry: 'Réessayer',
+  },
+
   /** Statistiques de la période visible (détail section, M8). */
   stats: {
     title: 'Statistiques',

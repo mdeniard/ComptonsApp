@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { parseISO } from 'date-fns'
 import EntryForm from '../components/EntryForm'
@@ -94,10 +94,11 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   const stats = computeStats(totalsByDate)
   // M8 — Série en cours : sur l'ensemble des dates ayant des entrées
   // (déjà chargées en mémoire pour l'historique, pas de requête en plus).
-  const streak = useMemo(
-    () => computeStreak(new Set(entries.map((e) => e.date)), today),
-    [entries, today],
-  )
+  // M12-A : simple appel de fonction (PAS un hook) — légal après les early
+  // returns ci-dessus. Le useMemo était inefficace de toute façon (`entries`
+  // est un nouveau tableau à chaque update de liveQuery) et provoquait une
+  // violation des rules of hooks → écran noir au clic sur une section.
+  const streak = computeStreak(new Set(entries.map((e) => e.date)), today)
   // M8 — Totaux courants pour les jauges d'objectifs (jour / semaine / mois en cours).
   // La semaine commence le lundi (semaine française) ; le mois le 1er.
   const weekStart = toLocalISODate(startOfWeekMonday(parseISO(today)))

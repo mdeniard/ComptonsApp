@@ -1,0 +1,172 @@
+/**
+ * Check de RENDU React (PLAN.md §6-M12-A) — premier check qui couvre le
+ * chemin de rendu complet (les autres checks ne testent que les libs pures).
+ *
+ * Environnement : happy-dom (DOM simulé) + fake-indexeddb (IndexedDB en
+ * mémoire) + `seedIfEmpty` (données démo déterministes).
+ *
+ * Scénario 1 — navigation Aujourd'hui → détail → retour :
+ *   1. monter l'app → assert vue « Aujourd'hui » : 3 cartes de sections
+ *   2. CLIC sur une section → assert vue détail (en-tête, heatmap, stats,
+ *      historique) — C'EST ICI QUE LA v1 PLANTAIT (hooks après early return
+ *      → « Rendered more hooks than during the previous render » → tout
+ *      l'arbre démonté → écran noir/blanc)
+ *   3. « Retour » → assert retour à « Aujourd'hui »
+ *
+ * Scénario 2 — ErrorBoundary (M12-A) :
+ *   1. erreur forcée dans un enfant → écran d'erreur FR (« Oups… » + « Réessayer »)
+ *   2. « Réessayer » (erreur résolue) → l'app est remise en état
+ *
+ * Usage : npm run render:check   (exit 0 = OK, 1 = échec)
+ */
+import 'fake-indexeddb/auto'
+import { Window } from 'happy-dom'
+
+/* ------------------------------------------------------------------ */
+/* Le script est bundlé en CJS (esbuild --format=cjs) : pas de         */
+/* top-level await possible → tout se déroule dans `main()`.           */
+/* ------------------------------------------------------------------ */
+
+let pass = 0
+let fail = 0
+function check(name: string, cond: boolean): void {
+  if (cond) {
+    pass++
+    console.log(`  ✓ ${name}`)
+  } else {
+    fail++
+    console.error(`  ✗ ${name}`)
+  }
+}
+
+/** Attends (polling) que `cond` passe, avec un timeout. */
+async function waitFor(cond: () => boolean, timeoutMs = 15000): Promise<boolean> {
+  const t0 = Date.now()
+  while (Date.now() - t0 < timeoutMs) {
+    if (cond()) return true
+    await new Promise((r) => setTimeout(r, 25))
+  }
+  return cond()
+}
+
+async function main(): Promise<void> {
+  /* ---------------------------------------------------------------- */
+  /* DOM simulé — à installer AVANT tout import du code de l'app       */
+  /* (le store appelle loadTheme() → localStorage dès son import)      */
+  /* ---------------------------------------------------------------- */
+  const win = new Window()
+  globalThis.window = win
+  globalThis.document = win.document
+  Object.defineProperty(globalThis, 'navigator', { value: win.navigator, configurable: true })
+  globalThis.localStorage = win.localStorage
+
+  /** Clic simulant un utilisateur (événement bubble → délégation React). */
+  const click = (el: Element | null): void => {
+    if (!el) return
+    el.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win }))
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Imports du code de l'app (après installation des globals)         */
+  /* ---------------------------------------------------------------- */
+  const { seedIfEmpty } = await import('../src/db/seed.ts')
+  const App = (await import('../src/App.tsx')).default
+  const ErrorBoundary = (await import('../src/components/ErrorBoundary.tsx')).default
+  const { createRoot } = await import('react-dom/client')
+  const { StrictMode } = await import('react')
+
+  const cardTitles = () =>
+    Array.from(document.querySelectorAll('article h3')).map((h) => h.textContent ?? '')
+  const bodyText = () => document.body.textContent ?? ''
+
+  /* ---------------------------------------------------------------- */
+  console.log('\n1. Aujourd’hui : montage + cartes de sections')
+  await seedIfEmpty()
+
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  createRoot(container).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+
+  // 1er lancement : onboarding (M11) → le valider avant de voir « Aujourd’hui ».
+  const onboardingShown = await waitFor(() => bodyText().includes('Bienvenue dans Comptons'))
+  check('onboarding affiché au 1er lancement', onboardingShown)
+  const cta = Array.from(document.querySelectorAll('button')).find((b) =>
+    (b.textContent ?? '').includes('Commencer à compter'),
+  )
+  check('onboarding : bouton « Commencer à compter » présent', cta !== undefined)
+  click(cta ?? null)
+
+  const homeRendered = await waitFor(() => cardTitles().length >= 3)
+  check('vue « Aujourd’hui » rendue (pas de page blanche)', homeRendered)
+  check(
+    'les 3 sections démo sont listées',
+    ['Tractions', 'Gainage', 'Eau'].every((n) => cardTitles().includes(n)),
+  )
+
+  /* ---------------------------------------------------------------- */
+  console.log('\n2. Clic sur une section → vue détail (le bug écran noir de la v1)')
+  const firstCardButton = document.querySelector('article button[aria-label^="Voir le détail de"]')
+  check('bouton de détail présent sur la 1re carte', firstCardButton !== null)
+  click(firstCardButton)
+
+  const detailRendered = await waitFor(() => {
+    const h1 = document.querySelector('main h1')
+    return h1?.textContent === 'Tractions'
+  })
+  check('détail de la section affiché après le clic (PAS d’écran noir)', detailRendered)
+  check('détail : heatmap présente (role="grid")', !!document.querySelector('main [role="grid"]'))
+  check('détail : bloc « Statistiques » présent', bodyText().includes('Statistiques'))
+  check('détail : bloc « Historique » présent', bodyText().includes('Historique'))
+  check('détail : bouton « Retour » présent', !!document.querySelector('main button[aria-label="Retour"]'))
+
+  /* ---------------------------------------------------------------- */
+  console.log('\n3. « Retour » → retour à Aujourd’hui')
+  click(document.querySelector('main button[aria-label="Retour"]'))
+  const backHome = await waitFor(() => {
+    const h1 = document.querySelector('main h1')
+    return h1?.textContent === 'Comptons' && cardTitles().length >= 3
+  })
+  check('retour à la vue « Aujourd’hui »', backHome)
+
+  /* ---------------------------------------------------------------- */
+  console.log('\n4. ErrorBoundary : erreur forcée → écran FR → « Réessayer »')
+  let shouldThrow = true
+  function Flaky() {
+    if (shouldThrow) throw new Error('boom (test M12-A)')
+    return <p>enfant OK</p>
+  }
+
+  const c2 = document.createElement('div')
+  document.body.appendChild(c2)
+  createRoot(c2).render(
+    <ErrorBoundary>
+      <Flaky />
+    </ErrorBoundary>,
+  )
+
+  const errorShown = await waitFor(() => (c2.textContent ?? '').includes('Oups'))
+  check('erreur de rendu → écran d’erreur FR (« Oups… »)', errorShown)
+  check(
+    'écran d’erreur : texte explicatif présent',
+    (c2.textContent ?? '').includes('erreur inattendue'),
+  )
+  check('écran d’erreur : bouton « Réessayer » présent', (c2.textContent ?? '').includes('Réessayer'))
+
+  shouldThrow = false
+  click(c2.querySelector('button'))
+  const recovered = await waitFor(() => (c2.textContent ?? '').includes('enfant OK'))
+  check('« Réessayer » (erreur résolue) → l’enfant est de nouveau rendu', recovered)
+
+  /* ---------------------------------------------------------------- */
+  console.log(fail === 0 ? `✅ render: OK (${pass} checks)` : `❌ ${fail} échec(s)`)
+  process.exit(fail === 0 ? 0 : 1)
+}
+
+main().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})

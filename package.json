@@ -15,6 +15,7 @@
     "aggregate:check": "esbuild scripts/aggregate-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/aggregate-check.mjs --log-level=error && node node_modules/.tmp/aggregate-check.mjs",
     "export:check": "esbuild scripts/export-import-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/export-import-check.mjs --log-level=error && node node_modules/.tmp/export-import-check.mjs",
     "stopwatch:check": "esbuild scripts/stopwatch-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/stopwatch-check.mjs --log-level=error && node node_modules/.tmp/stopwatch-check.mjs",
+    "render:check": "esbuild scripts/render-check.tsx --bundle --platform=node --format=cjs --jsx=automatic --outfile=node_modules/.tmp/render-check.cjs --log-level=error && node node_modules/.tmp/render-check.cjs",
     "offline:check": "node scripts/precache-check.mjs"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.9",
+    "happy-dom": "^21.0.4",
     "oxlint": "^1.98.0",
     "tailwindcss": "^4.1.18",
     "typescript": "~7.1.2",

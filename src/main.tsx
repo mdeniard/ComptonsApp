@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import ErrorBoundary from './components/ErrorBoundary'
 import { seedIfEmpty } from './db/seed'
 import { applyTheme, loadTheme } from './lib/theme'
 import { useRegisterSW } from 'virtual:pwa-register/react'
@@ -25,7 +26,10 @@ void seedIfEmpty()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
-    <ServiceWorkerRegistrator />
+    {/* M12-A : jamais d'écran noir — une erreur de rendu affiche un écran FR. */}
+    <ErrorBoundary>
+      <App />
+      <ServiceWorkerRegistrator />
+    </ErrorBoundary>
   </StrictMode>,
 )
