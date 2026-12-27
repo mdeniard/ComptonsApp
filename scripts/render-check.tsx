@@ -274,6 +274,62 @@ async function main(): Promise<void> {
   check('« Réessayer » (erreur résolue) → l’enfant est de nouveau rendu', recovered)
 
   /* ---------------------------------------------------------------- */
+  console.log('\n7. Changement d’objectif (M13-C) : historique + hint')
+  // Paramètres → éditer « Tractions » → changer l'objectif / jour → enregistrer.
+  const tabSettings = Array.from(document.querySelectorAll('nav button[role="tab"]')).find(
+    (b) => (b.textContent ?? '').trim() === 'Paramètres',
+  )
+  check('Paramètres : onglet de navigation présent', tabSettings !== undefined)
+  click(tabSettings ?? null)
+
+  const settingsRendered = await waitFor(
+    () => !!document.querySelector('main button[aria-label="Modifier : Tractions"]'),
+  )
+  check('Paramètres : liste des sections avec bouton « Modifier » rendue', settingsRendered)
+  click(document.querySelector('main button[aria-label="Modifier : Tractions"]'))
+
+  const formShown = await waitFor(() => !!document.querySelector('form input[aria-label="Par jour"]'))
+  check('formulaire : édition de « Tractions » affichée', formShown)
+  const goalInput = document.querySelector('form input[aria-label="Par jour"]') as HTMLInputElement
+  check('formulaire : objectif / jour initialisé (30 — données démo)', goalInput.value === '30')
+
+  // Saisie « utilisateur » : setter natif + événement input (contrôle React).
+  const setNativeValue = (el: HTMLInputElement, value: string) => {
+    const setter = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!
+    setter.call(el, value)
+    el.dispatchEvent(new win.Event('input', { bubbles: true }))
+  }
+  setNativeValue(goalInput, '40')
+
+  const saveBtn = Array.from(document.querySelectorAll('form button[type="submit"]')).find(
+    (b) => (b.textContent ?? '').includes('Enregistrer'),
+  )
+  check('formulaire : bouton « Enregistrer » présent', saveBtn !== undefined)
+  click(saveBtn ?? null)
+
+  const hintShown = await waitFor(() =>
+    bodyText().includes('Le nouvel objectif s’applique à partir d’aujourd’hui'),
+  )
+  check('après enregistrement : hint FR « objectif de l’époque » affiché', hintShown)
+  const backToList = await waitFor(
+    () => !!document.querySelector('main button[aria-label="Modifier : Tractions"]'),
+  )
+  check('après enregistrement : retour à la liste des sections', backToList)
+
+  // Historique en base : 1ʳᵉ ligne (seed, objectif 30) + 2ᵉ ligne (changement, 40).
+  const { listSectionGoals } = await import('../src/db/dexie.ts')
+  const { todayISO } = await import('../src/lib/dates.ts')
+  const tractions = (await db.sections.toArray()).find((s) => s.name === 'Tractions')
+  const goalLines = tractions ? await listSectionGoals(tractions.id) : []
+  check('base : 2 lignes d’historique (création + changement)', tractions !== undefined && goalLines.length === 2)
+  check('base : 1ʳᵉ ligne inchangée (objectif ancien 30)', goalLines[0]?.goalDaily === 30)
+  check(
+    'base : 2ᵉ ligne = nouvel objectif (40, validFrom = aujourd’hui)',
+    goalLines[1]?.goalDaily === 40 && goalLines[1]?.validFrom === todayISO(),
+  )
+  check('base : objectif courant de la section mis à jour (40)', tractions !== undefined && (await db.sections.get(tractions.id))?.goalDaily === 40)
+
+  /* ---------------------------------------------------------------- */
   console.log(fail === 0 ? `✅ render: OK (${pass} checks)` : `❌ ${fail} échec(s)`)
   process.exit(fail === 0 ? 0 : 1)
 }

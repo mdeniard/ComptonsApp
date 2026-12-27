@@ -127,7 +127,10 @@ export async function seedIfEmpty(): Promise<boolean> {
   const rnd = mulberry32(20261224)
   const today = todayISO()
 
-  await db.transaction('rw', db.sections, db.entries, async () => {
+  // M13-C : `section_goals` est dans le scope — `createSection` insère la
+  // 1ʳᵉ ligne d'historique des objectifs (une opération ne peut toucher que
+  // les tables de la transaction courante).
+  await db.transaction('rw', db.sections, db.entries, db.section_goals, async () => {
     // 1) création des sections
     const sectionIds: number[] = []
     for (const spec of DEMO_SECTIONS) {

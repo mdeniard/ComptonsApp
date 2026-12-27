@@ -19,6 +19,8 @@ type Editing = { id: number } | 'new' | null
  */
 export default function SettingsView() {
   const [editing, setEditing] = useState<Editing>(null)
+  // M13-C : hint « objectif changé » affiché après enregistrement.
+  const [goalHint, setGoalHint] = useState(false)
 
   // Toutes les sections (archivées comprises, en fin de liste), réactif.
   const sections = useLiveQuery(async () => {
@@ -49,7 +51,14 @@ export default function SettingsView() {
       editing === 'new' ? undefined : sections?.find((s) => s.id === (editing as { id: number }).id)
     return (
       <div className="space-y-4">
-        <SectionForm section={section} onDone={() => setEditing(null)} />
+        <SectionForm
+          section={section}
+          onDone={(goalChanged) => {
+            setEditing(null)
+            // M13-C : un objectif a changé → hint sur la liste des sections.
+            if (goalChanged) setGoalHint(true)
+          }}
+        />
       </div>
     )
   }
@@ -75,6 +84,23 @@ export default function SettingsView() {
             </span>
           )}
         </div>
+
+        {/* M13-C : changement d'objectif → l'historique des repères est préservé */}
+        {goalHint && (
+          <div className="mb-3 flex items-start gap-2 rounded-2xl border border-sky-200 bg-sky-50 p-3 dark:border-sky-900 dark:bg-sky-900/30">
+            <p className="flex-1 text-xs text-sky-800 dark:text-sky-300">
+              {fr.sectionForm.goalChangedHint}
+            </p>
+            <button
+              type="button"
+              onClick={() => setGoalHint(false)}
+              aria-label={fr.common.close}
+              className="-mr-1 -mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sky-700 transition-colors active:bg-sky-100 dark:text-sky-300 dark:active:bg-sky-900/50"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
         {sections === undefined ? (
           <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center text-sm text-neutral-400 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-500">

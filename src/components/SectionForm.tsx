@@ -58,7 +58,12 @@ function defaultUnitFor(type: SectionType): string {
 interface SectionFormProps {
   /** Section existante en mode édition ; undefined = création. */
   section?: Section
-  onDone: () => void
+  /**
+   * `goalChanged` = true quand un objectif a changé (édition) — M13-C :
+   * l'app affiche alors le hint « le nouvel objectif s'applique à partir
+   * d'aujourd'hui ».
+   */
+  onDone: (goalChanged?: boolean) => void
 }
 
 /**
@@ -131,6 +136,12 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
     }
 
     if (isEdit && section) {
+      // M13-C : un objectif « effacé » (champ vide) est signalé par
+      // undefined — updateSection le retire réellement et enregistre
+      // l'historique (chaque changement = nouvelle ligne).
+      const goalChanged = (['goalDaily', 'goalWeekly', 'goalMonthly'] as const).some(
+        (k) => data[k] !== section[k],
+      )
       await updateSection(section.id, data)
       // M12-C : changement de groupe (null = sans groupe). `setSectionGroup`
       // retire la propriété dans ce cas (un `update` avec undefined ne
@@ -138,12 +149,13 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
       if ((section.groupId ?? null) !== groupId) {
         await setSectionGroup(section.id, groupId)
       }
+      onDone(goalChanged)
     } else {
       const all = await listSections(true)
       const nextSortIndex = all.length === 0 ? 0 : Math.max(...all.map((s) => s.sortIndex)) + 1
       await createSection({ ...data, sortIndex: nextSortIndex, groupId: groupId ?? undefined })
+      onDone()
     }
-    onDone()
   }
 
   async function onDelete() {
@@ -166,7 +178,7 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
         <button
           type="button"
           aria-label={fr.a11y.back}
-          onClick={onDone}
+          onClick={() => onDone()}
           className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full text-2xl text-neutral-500 transition-colors active:bg-neutral-100 dark:text-neutral-400 dark:active:bg-neutral-800"
         >
           ←
@@ -389,7 +401,7 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={onDone}
+            onClick={() => onDone()}
             className="flex-1 rounded-xl border border-neutral-200 py-3 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-neutral-800"
           >
             {fr.common.cancel}

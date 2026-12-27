@@ -7,7 +7,7 @@
  * - agréger uniquement sur la période visible (pas tout l'historique)
  */
 import { parseISO } from 'date-fns'
-import { addDaysDate, beginOfDay, startOfWeekMonday, toLocalISODate } from './dates'
+import { addDaysDate, beginOfDay, startOfWeekMonday, toLocalISODate } from './dates.ts'
 
 /**
  * Période affichée (commutateur Mois / Année / Tout temps).
@@ -93,10 +93,14 @@ export function heatmapRangeAll(
  * En période `'all'`, la fenêtre est bornée par la 1ʳᵉ entrée de la section
  * (`firstEntryDate`, cf. `heatmapRangeAll`) — les totaux transmis peuvent
  * couvrir l'historique complet (stats all time) sans que la grille déborde.
+ *
+ * M13-C : `goalDaily` peut être une **fonction** (objectif en vigueur **à
+ * chaque date** — historique des objectifs, cf. `goalOnDate`) ; un simple
+ * nombre = objectif unique sur toute la période (comportement antérieur).
  */
 export function buildHeatmapDays(
   totalsByDate: Map<string, number>,
-  goalDaily: number | undefined,
+  goalDaily: number | undefined | ((dateISO: string) => number | undefined),
   period: Period,
   ref: Date = new Date(),
   firstEntryDate: string | null = null,
@@ -108,10 +112,11 @@ export function buildHeatmapDays(
   for (let d = start; d <= end; d = addDaysDate(d, 1)) {
     const iso = toLocalISODate(d)
     const total = totalsByDate.get(iso) ?? 0
+    const goal = typeof goalDaily === 'function' ? goalDaily(iso) : goalDaily
     days.push({
       date: iso,
       total,
-      goalReached: goalDaily != null && goalDaily > 0 && total >= goalDaily,
+      goalReached: goal != null && goal > 0 && total >= goal,
       inFuture: iso > todayISO,
     })
   }

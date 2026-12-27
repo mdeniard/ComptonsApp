@@ -6,13 +6,15 @@
  * nouvelle version + éventuelle migration (PLAN.md §7).
  */
 import Dexie, { type Table } from 'dexie'
-import type { Entry, Group, Section } from '../types'
+import { todayISO } from '../lib/dates.ts'
+import type { Entry, Group, Section, SectionGoal } from '../types'
 
 export class ComptonsDB extends Dexie {
   // 3e générique = type accepté par `add()` (sans `id`, auto-incrémenté par Dexie)
   sections!: Table<Section, number, Omit<Section, 'id'>>
   entries!: Table<Entry, number, Omit<Entry, 'id'>>
   groups!: Table<Group, number, Omit<Group, 'id'>>
+  section_goals!: Table<SectionGoal, number, Omit<SectionGoal, 'id'>>
 
   constructor(name = 'comptons') {
     super(name)
@@ -31,6 +33,16 @@ export class ComptonsDB extends Dexie {
     this.version(2).stores({
       sections: '++id, sortIndex, archived',
       groups: '++id, sortIndex',
+    })
+
+    // Version 3 — M13-C : table `section_goals` (historique des objectifs).
+    // Migration **no-op** : nouvelle table vide ; les bases v1/v2 conservent
+    // leurs repères par la règle de repli « aucune ligne → objectif courant
+    // de la section » (pas de rétro-remplissage).
+    this.version(3).stores({
+      sections: '++id, sortIndex, archived',
+      groups: '++id, sortIndex',
+      section_goals: '++id, [sectionId+validFrom]',
     })
   }
 }
@@ -60,15 +72,65 @@ export async function createSection(
   data: Omit<Section, 'id' | 'createdAt' | 'updatedAt'>,
 ): Promise<number> {
   const now = Date.now()
-  return db.sections.add({ ...data, createdAt: now, updatedAt: now })
+  const id = await db.sections.add({ ...data, createdAt: now, updatedAt: now })
+  // M13-C : 1ʳᵉ ligne d'historique des objectifs (validFrom = date de création).
+  await db.section_goals.add({
+    sectionId: id,
+    goalDaily: data.goalDaily,
+    goalWeekly: data.goalWeekly,
+    goalMonthly: data.goalMonthly,
+    validFrom: todayISO(),
+    createdAt: now,
+  })
+  return id
 }
+
+const GOAL_KEYS = ['goalDaily', 'goalWeekly', 'goalMonthly'] as const
 
 /** Met à jour une section (met aussi à jour `updatedAt`). */
 export async function updateSection(
   id: number,
   changes: Partial<Omit<Section, 'id' | 'createdAt'>>,
 ): Promise<void> {
-  await db.sections.update(id, { ...changes, updatedAt: Date.now() })
+  const now = Date.now()
+  await db.transaction('rw', db.sections, db.section_goals, async () => {
+    const current = await db.sections.get(id)
+    if (!current) return
+
+    // 1. Mise à jour simple (les `undefined` sont ignorés par Dexie :
+    //    unité/icône vides → conservées — comportement existant).
+    await db.sections.update(id, { ...changes, updatedAt: now })
+
+    // 2. M13-C : un objectif « effacé » (clé présente avec undefined) doit
+    //    être réellement retiré de la section — `update()` ne le ferait pas
+    //    (Dexie ignore les valeurs undefined → `modify` + `delete`).
+    if (GOAL_KEYS.some((k) => k in changes && changes[k] === undefined)) {
+      await db.sections.where(':id').equals(id).modify((s: Section) => {
+        for (const k of GOAL_KEYS) {
+          if (k in changes && changes[k] === undefined) delete s[k]
+        }
+        s.updatedAt = now
+      })
+    }
+
+    // 3. M13-C : **changement** d'objectif (valeur différente, y compris
+    //    effacé) → insertion d'une **nouvelle** ligne d'historique
+    //    (snapshot complet, validFrom = aujourd'hui). Jamais de
+    //    modification des lignes passées.
+    const changed = GOAL_KEYS.some(
+      (k) => (k in changes ? changes[k] : current[k]) !== current[k],
+    )
+    if (changed) {
+      await db.section_goals.add({
+        sectionId: id,
+        goalDaily: 'goalDaily' in changes ? changes.goalDaily : current.goalDaily,
+        goalWeekly: 'goalWeekly' in changes ? changes.goalWeekly : current.goalWeekly,
+        goalMonthly: 'goalMonthly' in changes ? changes.goalMonthly : current.goalMonthly,
+        validFrom: todayISO(),
+        createdAt: now,
+      })
+    }
+  })
 }
 
 /** Archive / déarchive une section. */
@@ -77,11 +139,18 @@ export function setSectionArchived(id: number, archived: boolean) {
 }
 
 /**
- * Supprime une section ET ses entrées (cascade), dans une transaction.
+ * Supprime une section, ses entrées ET son historique d'objectifs
+ * (cascade), dans une transaction.
  */
 export async function deleteSection(id: number): Promise<void> {
-  await db.transaction('rw', db.sections, db.entries, async () => {
+  await db.transaction('rw', db.sections, db.entries, db.section_goals, async () => {
     await db.entries.where('sectionId').equals(id).delete()
+    // NB : `Infinity` n'est pas une clé IndexedDB valide (nombres finis uniquement) —
+    // bornes chaînes : `''` < toute date, `'\uffff'` > toute date ('YYYY-MM-DD').
+    await db.section_goals
+      .where('[sectionId+validFrom]')
+      .between([id, ''], [id, '\uffff'], true, true)
+      .delete()
     await db.sections.delete(id)
   })
 }
@@ -96,6 +165,31 @@ export async function setSectionOrder(idsInOrder: number[]): Promise<void> {
       idsInOrder.map((id, index) => db.sections.update(id, { sortIndex: index })),
     )
   })
+}
+
+/* ------------------------------------------------------------------ */
+/* Section goals (historique des objectifs, M13-C)                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Historique des objectifs d'une section, trié `validFrom` **croissant** —
+ * requis par `goalOnDate` (`lib/goals.ts`). En cas de même `validFrom`
+ * (création + changement d'objectif le même jour), le tie-break sur `id`
+ * (ordre d'insertion) rend l'ordre **déterministe** : la ligne la plus
+ * récente est la dernière. Bornes du `between` : `''` < toute date,
+ * `'\uffff'` > toute date (`validFrom` = 'YYYY-MM-DD' ; `Infinity` n'est
+ * pas une clé IndexedDB valide — nombres finis uniquement).
+ */
+export function listSectionGoals(sectionId: number): Promise<SectionGoal[]> {
+  return db.section_goals
+    .where('[sectionId+validFrom]')
+    .between([sectionId, ''], [sectionId, '\uffff'], true, true)
+    .toArray()
+    .then((rows) =>
+      rows.sort((a, b) =>
+        a.validFrom === b.validFrom ? a.id - b.id : a.validFrom < b.validFrom ? -1 : 1,
+      ),
+    )
 }
 
 /* ------------------------------------------------------------------ */

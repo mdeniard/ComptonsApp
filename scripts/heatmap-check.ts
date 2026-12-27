@@ -119,5 +119,38 @@ check('repère = base assombrie', goalMarkerColor('#10b981').startsWith('#'))
   check('all : les totaux hors fenêtre ne cassent pas la grille', grid.every((d) => d.total >= 0))
 }
 
+/* ------------------------------------------------------------------ */
+// 6. M13-C : `goalDaily` comme resolveur par date (historique des objectifs)
+//    — chaque jour est comparé à l'objectif **de l'époque**, pas à l'actuel.
+{
+  const { shiftDate, todayISO } = await import('../src/lib/dates.ts')
+  const today = todayISO()
+  const era50 = shiftDate(today, -20) // 1ʳᵉ époque : objectif 50
+  const eraNone = shiftDate(today, -8) // 2ᵉ époque : objectif effacé (undefined)
+  const era20 = shiftDate(today, -3) // 3ᵉ époque (courante) : objectif 20
+  const resolver = (iso: string) =>
+    iso < shiftDate(today, -10) ? 50 : iso < shiftDate(today, -5) ? undefined : 20
+  const dEra = buildHeatmapDays(
+    new Map<string, number>([
+      [era50, 60],
+      [eraNone, 60],
+      [era20, 25],
+      [today, 19],
+    ]),
+    resolver,
+    'all',
+    new Date(),
+    era50,
+  )
+  const byDate = Object.fromEntries(dEra.map((d) => [d.date, d]))
+  check('resolver : jour de l\u2019époque 50 → 60 \u2265 50 → atteint', byDate[era50]?.goalReached === true)
+  check('resolver : jour sans objectif (époque effacée) → non atteint malgré 60', byDate[eraNone]?.goalReached === false)
+  check('resolver : jour de l\u2019époque 20 → 25 \u2265 20 → atteint', byDate[era20]?.goalReached === true)
+  check('resolver : aujourd\u2019hui (objectif courant 20) → 19 < 20 → non atteint', byDate[today]?.goalReached === false)
+  // Le nombre unique reste accepté (comportement antérieur, sections 2-3).
+  const dNum = buildHeatmapDays(new Map([[today, 19]]), 20, 'year')
+  check('nombre : 19 < 20 → non atteint (rétro-compatibilité)', dNum.find((d) => d.date === today)?.goalReached === false)
+}
+
 console.log(fail === 0 ? '\u2705 heatmap: OK' : '\u274c ' + fail + ' \u00e9chec(s)')
 process.exit(fail === 0 ? 0 : 1)

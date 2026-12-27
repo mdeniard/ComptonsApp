@@ -262,6 +262,9 @@ export const fr = {
     goalWeekly: 'Par semaine',
     goalMonthly: 'Par mois',
     goalNoGoal: 'Laisser vide pour ne pas fixer d’objectif.',
+    /** M13-C : après un changement d'objectif — l'historique des repères. */
+    goalChangedHint:
+      'Le nouvel objectif s’applique à partir d’aujourd’hui. Les jours antérieurs conservent l’objectif de l’époque.',
     goalUnitMin: 'min',
     archivedLabel: 'Archiver cette section',
     archivedHint: 'Une section archivée n’apparaît plus dans « Aujourd’hui », mais conserve ses données.',
@@ -281,6 +284,7 @@ export const fr = {
     edit: 'Modifier',
     back: 'Retour',
     ok: 'OK',
+    close: 'Fermer',
   },
 } as const
 

@@ -7,11 +7,12 @@ import Heatmap from '../components/Heatmap'
 import HistoryList from '../components/HistoryList'
 import StatsCard from '../components/StatsCard'
 import Stopwatch from '../components/Stopwatch'
-import { addEntry, db, entriesForSectionRange, getSection } from '../db/dexie'
+import { addEntry, db, entriesForSectionRange, getSection, listSectionGoals } from '../db/dexie'
 import { useToday } from '../hooks/useToday'
 import { fr } from '../i18n/fr'
 import { computeStats, computeStreak, sumBetween } from '../lib/aggregate'
 import { nowHHmm, startOfWeekMonday, toLocalISODate } from '../lib/dates'
+import { goalOnDate } from '../lib/goals'
 import {
   buildHeatmapDays,
   goalMarkerColor,
@@ -54,6 +55,10 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
     return db.entries.where('sectionId').equals(sectionId).reverse().toArray()
   }, [sectionId])
 
+  // M13-C : historique des objectifs (trié validFrom croissant) — les
+  // repères heatmap reflètent l'objectif **de l'époque**, pas l'actuel.
+  const goalHistory = useLiveQuery(() => listSectionGoals(sectionId), [sectionId])
+
   // Totaux journaliers (PLAN.md §7 « Performance ») :
   // - mois / trimestre / année → période visible uniquement (requête DB, indexée) ;
   // - « Tout temps » (M12-B) → historique **complet** agrégé en mémoire depuis
@@ -72,7 +77,10 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   }, [sectionId, period, today, entries])
 
   const loading =
-    section === undefined || totalsByDate === undefined || entries === undefined
+    section === undefined ||
+    totalsByDate === undefined ||
+    entries === undefined ||
+    goalHistory === undefined
   if (loading) {
     return (
       <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-center text-sm text-neutral-400 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-500">
@@ -98,7 +106,16 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   // M12-B — 1ʳᵉ entrée de la section, **sans requête DB** : dernier élément
   // du tableau `entries` (trié décroissant). null = aucune entrée.
   const firstEntryDate = entries.length > 0 ? entries[entries.length - 1].date : null
-  const days = buildHeatmapDays(totalsByDate, section.goalDaily, period, new Date(), firstEntryDate)
+  // M13-C : repère « objectif atteint » = total ≥ objectif **en vigueur à
+  // chaque date** (historique des objectifs) ; sans ligne d'historique →
+  // repli sur l'objectif courant (bases v1/v2, imports anciens).
+  const days = buildHeatmapDays(
+    totalsByDate,
+    (iso) => goalOnDate(goalHistory, iso, section.goalDaily),
+    period,
+    new Date(),
+    firstEntryDate,
+  )
   const periodTotal = days.reduce((t, d) => (d.inFuture ? t : t + d.total), 0)
   const selectedDay = selectedDate ? days.find((d) => d.date === selectedDate) : undefined
 

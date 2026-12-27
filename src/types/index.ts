@@ -67,6 +67,28 @@ export interface Group {
 }
 
 /**
+ * Une ligne d'**historique des objectifs** (M13-C) : snapshot des objectifs
+ * en vigueur à partir de `validFrom`. Jamais modifiée après insertion —
+ * chaque changement d'objectif insère une nouvelle ligne.
+ */
+export interface SectionGoal {
+  /** Clé primaire (auto-incrément Dexie). */
+  id: number
+  /** FK → sections.id */
+  sectionId: number
+  /** Snapshot de l'objectif / jour (absent = pas d'objectif / jour à cette date). */
+  goalDaily?: number
+  /** Snapshot de l'objectif / semaine. */
+  goalWeekly?: number
+  /** Snapshot de l'objectif / mois. */
+  goalMonthly?: number
+  /** 'YYYY-MM-DD' — les objectifs ci-dessus s'appliquent à partir de ce jour. */
+  validFrom: string
+  /** Création (ms depuis l'époque). */
+  createdAt: number
+}
+
+/**
  * Une entrée = un relevé dans une section.
  *
  * Règle d'agrégation : le total journalier d'une section = somme des `value`

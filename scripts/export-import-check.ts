@@ -13,7 +13,7 @@ import {
   parseBackup,
   toCSVText,
 } from '../src/lib/exportImport.ts'
-import type { Entry, Group, Section } from '../src/types/index.ts'
+import type { Entry, Group, Section, SectionGoal } from '../src/types/index.ts'
 
 let fail = 0
 const check = (name: string, cond: boolean) => {
@@ -56,21 +56,35 @@ const entries: Entry[] = [
   { id: 2, sectionId: 1, date: '2026-12-24', time: '18:30', value: 10, createdAt: 4 },
   { id: 3, sectionId: 2, date: '2026-12-01', value: 500, createdAt: 5 },
 ]
+// M13-C : historique des objectifs (1 ligne/section + 1 ligne de « changement »).
+const sectionGoals: SectionGoal[] = [
+  { id: 1, sectionId: 1, goalDaily: 20, validFrom: '2026-12-01', createdAt: 6 },
+  { id: 2, sectionId: 1, goalDaily: 30, goalWeekly: 210, validFrom: '2026-12-10', createdAt: 7 },
+  { id: 3, sectionId: 2, validFrom: '2026-12-01', createdAt: 8 }, // snapshot sans goalDaily
+]
 
-// 1. Round-trip JSON v2 (export → validation)
+// 1. Round-trip JSON v3 (export → validation)
 {
-  const text = buildBackupText(groups, sections, entries, '2026-12-24T12:00:00.000Z')
+  const text = buildBackupText(groups, sections, sectionGoals, entries, '2026-12-24T12:00:00.000Z')
   const b = parseBackup(text)
   check('round-trip : 1 groupe', b.groups.length === 1 && b.groups[0].name === 'Sport' && b.groups[0].icon === '🏋️')
   check('round-trip : 2 sections', b.sections.length === 2)
   check('round-trip : 3 entrées', b.entries.length === 3)
   check(
-    'round-trip : version 2 + exportedAt',
-    b.version === BACKUP_FORMAT_VERSION && BACKUP_FORMAT_VERSION === 2 && b.exportedAt === '2026-12-24T12:00:00.000Z',
+    'round-trip : version 3 + exportedAt',
+    b.version === BACKUP_FORMAT_VERSION && BACKUP_FORMAT_VERSION === 3 && b.exportedAt === '2026-12-24T12:00:00.000Z',
   )
   check(
     'round-trip : champs optionnels conservés (groupe inclus)',
     b.sections[0].goalDaily === 30 && b.sections[0].icon === '💪' && b.sections[0].groupId === 1 && b.sections[1].groupId === undefined && b.entries[0].note === 'matin',
+  )
+  check(
+    'round-trip : section_goals conservés (FK + validFrom + goals optionnels)',
+    b.section_goals.length === 3 &&
+      b.section_goals.every((g) => b.sections.some((s) => s.id === g.sectionId)) &&
+      b.section_goals[1].goalWeekly === 210 &&
+      b.section_goals[2].goalDaily === undefined &&
+      b.section_goals[0].validFrom === '2026-12-01',
   )
 }
 
@@ -118,6 +132,15 @@ const withEntry = (e: string) => backupOf({ sections: [sec()], entries: [JSON.pa
   reject(withEntry('{"id":1,"sectionId":1,"date":"24/12/2026","value":1,"createdAt":1}'), 'rejet : date mal formée')
   reject(withEntry('{"id":1,"sectionId":1,"date":"2026-12-24","time":"25:99","value":1,"createdAt":1}'), 'rejet : horaire invalide')
   reject(withEntry('{"id":1,"sectionId":1,"date":"2026-12-24","value":"abc","createdAt":1}'), 'rejet : valeur non numérique')
+  // M13-C : historique des objectifs
+  const goalRow = (over: Record<string, unknown> = {}) =>
+    JSON.stringify({ id: 1, sectionId: 1, goalDaily: 5, validFrom: '2026-01-01', createdAt: 1, ...over })
+  const withGoal = (s: string) => backupOf({ sections: [JSON.parse(sec())], section_goals: [JSON.parse(s)] })
+  reject(withGoal(goalRow({ sectionId: 99 })), 'rejet v3 : ligne d’objectifs → section inexistante')
+  reject(withGoal(goalRow({ validFrom: '01/01/2026' })), 'rejet v3 : validFrom au format invalide')
+  reject(withGoal(goalRow({ goalDaily: -5 })), 'rejet v3 : objectif négatif')
+  reject(withGoal(goalRow({ createdAt: undefined })), 'rejet v3 : ligne d’objectifs sans horodatage')
+  reject(backupOf({ section_goals: 'non' }), 'rejet v3 : section_goals non tableau')
 }
 
 // 3. parseBackup accepte un backup minimal (champs optionnels absents)
@@ -186,6 +209,32 @@ const withEntry = (e: string) => backupOf({ sections: [sec()], entries: [JSON.pa
   // Un backup v1 (sans la clé `groups`) reste importable : groupes = [].
   const b1 = parseBackup(JSON.stringify({ app: 'comptons', version: 1, exportedAt: '', sections: [], entries: [] }))
   check('v1 (sans groupes) toujours importable (groups = [])', b1.version === 1 && b1.groups.length === 0)
+}
+
+// 7. M13-C : section_goals v3 — validation stricte + compatibilité v1/v2
+{
+  const v3 = (over: Record<string, unknown> = {}) =>
+    JSON.stringify({ app: 'comptons', version: 3, exportedAt: '', groups: [], sections: [], entries: [], section_goals: [], ...over })
+  const secOk = { id: 7, name: 'X', type: 'count', sortIndex: 0, archived: false, createdAt: 1, updatedAt: 1 }
+
+  const ok = parseBackup(
+    v3({
+      sections: [secOk],
+      section_goals: [
+        { id: 1, sectionId: 7, goalDaily: 5, goalWeekly: 35, goalMonthly: 140, validFrom: '2026-01-01', createdAt: 1 },
+        { id: 2, sectionId: 7, validFrom: '2026-02-01', createdAt: 2 }, // snapshot sans objectifs
+      ],
+    }),
+  )
+  check('v3 : lignes d’objectifs valides acceptées (goals optionnels + snapshot nu)', ok.section_goals.length === 2 && ok.section_goals[1].goalDaily === undefined)
+
+  // Un backup v2 (sans la clé `section_goals`) reste importable : section_goals = [].
+  const b2 = parseBackup(JSON.stringify({ app: 'comptons', version: 2, exportedAt: '', groups: [], sections: [], entries: [] }))
+  check('v2 (sans section_goals) toujours importable (section_goals = [])', b2.version === 2 && b2.section_goals.length === 0)
+
+  // Un backup v1 (sans `groups` ni `section_goals`) : les deux normalisés à [].
+  const b1 = parseBackup(JSON.stringify({ app: 'comptons', version: 1, exportedAt: '', sections: [], entries: [] }))
+  check('v1 (sans groupes ni objectifs) importable (groups + section_goals = [])', b1.groups.length === 0 && b1.section_goals.length === 0)
 }
 
 console.log(fail === 0 ? '✅ export/import: OK' : '❌ ' + fail + ' échec(s)')
