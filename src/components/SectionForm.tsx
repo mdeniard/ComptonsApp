@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import {
   countEntriesForSection,
   createSection,
   deleteSection,
+  listGroups,
   listSections,
+  setSectionGroup,
   updateSection,
 } from '../db/dexie'
 import { useEffectiveTheme } from '../hooks/useTheme'
@@ -79,6 +82,10 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
   const [goalWeekly, setGoalWeekly] = useState(section ? toForm(section.goalWeekly) : '')
   const [goalMonthly, setGoalMonthly] = useState(section ? toForm(section.goalMonthly) : '')
   const [archived, setArchived] = useState(section?.archived ?? false)
+  // M12-C : groupe de la section (null = sans groupe, par défaut à la création).
+  const [groupId, setGroupId] = useState<number | null>(section?.groupId ?? null)
+  // Réactif : un groupe créé dans l'onglet « Groupes » apparaît ici en direct.
+  const groups = useLiveQuery(() => listGroups(), [])
 
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [entryCount, setEntryCount] = useState<number | null>(null)
@@ -125,10 +132,16 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
 
     if (isEdit && section) {
       await updateSection(section.id, data)
+      // M12-C : changement de groupe (null = sans groupe). `setSectionGroup`
+      // retire la propriété dans ce cas (un `update` avec undefined ne
+      // suffirait pas — Dexie ignore les valeurs undefined).
+      if ((section.groupId ?? null) !== groupId) {
+        await setSectionGroup(section.id, groupId)
+      }
     } else {
       const all = await listSections(true)
       const nextSortIndex = all.length === 0 ? 0 : Math.max(...all.map((s) => s.sortIndex)) + 1
-      await createSection({ ...data, sortIndex: nextSortIndex })
+      await createSection({ ...data, sortIndex: nextSortIndex, groupId: groupId ?? undefined })
     }
     onDone()
   }
@@ -284,6 +297,30 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
               />
             ))}
           </div>
+        </div>
+
+        {/* Groupe (M12-C) */}
+        <div>
+          <label
+            htmlFor="section-group"
+            className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
+            {fr.sectionForm.group}
+          </label>
+          <select
+            id="section-group"
+            value={groupId ?? ''}
+            onChange={(e) => setGroupId(e.target.value === '' ? null : Number(e.target.value))}
+            className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-base outline-none focus:border-accent dark:border-neutral-700 dark:bg-neutral-900"
+          >
+            <option value="">{fr.sectionForm.groupNone}</option>
+            {(groups ?? []).map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.icon ? `${g.icon} ` : ''}
+                {g.name}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Objectifs */}

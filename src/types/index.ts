@@ -36,6 +36,30 @@ export interface Section {
   sortIndex: number
   /** Archivée ? */
   archived: boolean
+  /**
+   * Groupe (M12-C) — optionnel, **sans index** (filtre en mémoire).
+   * Propriété absente = sans groupe (cohérent avec la migration v1 → v2).
+   */
+  groupId?: number
+  /** Création (ms depuis l'époque). */
+  createdAt: number
+  /** Dernière modification (ms). */
+  updatedAt: number
+}
+
+/**
+ * Un groupe = un regroupement visuel de sections (M12-C) :
+ * aucun effet sur les données, la section reste indépendante.
+ */
+export interface Group {
+  /** Clé primaire (auto-incrément Dexie). */
+  id: number
+  /** Nom libre, ex. « Sport ». */
+  name: string
+  /** Icône (emoji). */
+  icon?: string
+  /** Ordre d'affichage. */
+  sortIndex: number
   /** Création (ms depuis l'époque). */
   createdAt: number
   /** Dernière modification (ms). */

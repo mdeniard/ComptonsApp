@@ -13,7 +13,7 @@ import {
   parseBackup,
   toCSVText,
 } from '../src/lib/exportImport.ts'
-import type { Entry, Section } from '../src/types/index.ts'
+import type { Entry, Group, Section } from '../src/types/index.ts'
 
 let fail = 0
 const check = (name: string, cond: boolean) => {
@@ -21,6 +21,10 @@ const check = (name: string, cond: boolean) => {
   if (!cond) fail++
 }
 
+// M12-C : 1 groupe de référence ; la section 1 y est attachée.
+const groups: Group[] = [
+  { id: 1, name: 'Sport', icon: '🏋️', sortIndex: 0, createdAt: 1, updatedAt: 2 },
+]
 const sections: Section[] = [
   {
     id: 1,
@@ -32,6 +36,7 @@ const sections: Section[] = [
     goalDaily: 30,
     sortIndex: 0,
     archived: false,
+    groupId: 1,
     createdAt: 1,
     updatedAt: 2,
   },
@@ -52,19 +57,20 @@ const entries: Entry[] = [
   { id: 3, sectionId: 2, date: '2026-12-01', value: 500, createdAt: 5 },
 ]
 
-// 1. Round-trip JSON (export → validation)
+// 1. Round-trip JSON v2 (export → validation)
 {
-  const text = buildBackupText(sections, entries, '2026-12-24T12:00:00.000Z')
+  const text = buildBackupText(groups, sections, entries, '2026-12-24T12:00:00.000Z')
   const b = parseBackup(text)
+  check('round-trip : 1 groupe', b.groups.length === 1 && b.groups[0].name === 'Sport' && b.groups[0].icon === '🏋️')
   check('round-trip : 2 sections', b.sections.length === 2)
   check('round-trip : 3 entrées', b.entries.length === 3)
   check(
-    'round-trip : version + exportedAt',
-    b.version === BACKUP_FORMAT_VERSION && b.exportedAt === '2026-12-24T12:00:00.000Z',
+    'round-trip : version 2 + exportedAt',
+    b.version === BACKUP_FORMAT_VERSION && BACKUP_FORMAT_VERSION === 2 && b.exportedAt === '2026-12-24T12:00:00.000Z',
   )
   check(
-    'round-trip : champs optionnels conservés',
-    b.sections[0].goalDaily === 30 && b.sections[0].icon === '💪' && b.entries[0].note === 'matin',
+    'round-trip : champs optionnels conservés (groupe inclus)',
+    b.sections[0].goalDaily === 30 && b.sections[0].icon === '💪' && b.sections[0].groupId === 1 && b.sections[1].groupId === undefined && b.entries[0].note === 'matin',
   )
 }
 
@@ -81,7 +87,7 @@ const sec = (over: Record<string, unknown> = {}) =>
     ...over,
   })
 const backupOf = (over: Record<string, unknown> = {}) =>
-  JSON.stringify({ app: 'comptons', version: 1, exportedAt: '', sections: [], entries: [], ...over })
+  JSON.stringify({ app: 'comptons', version: 2, exportedAt: '', groups: [], sections: [], entries: [], ...over })
 const withSec = (s: string) => backupOf({ sections: [JSON.parse(s)] })
 const withEntry = (e: string) => backupOf({ sections: [sec()], entries: [JSON.parse(e)] })
 
@@ -142,6 +148,44 @@ const withEntry = (e: string) => backupOf({ sections: [sec()], entries: [JSON.pa
   check('escape : point-virgule → guillemets', csvEscape('a;b') === '"a;b"')
   check('escape : guillemets doublés', csvEscape('a"b') === '"a""b"')
   check('escape : retour à la ligne → guillemets', csvEscape('a\nb') === '"a\nb"')
+}
+
+// 6. M12-C : groupes dans le backup (v2) + compatibilité v1
+{
+  const grp = (over: Record<string, unknown> = {}) =>
+    JSON.stringify({ id: 1, name: 'Sport', icon: '🏋️', sortIndex: 0, createdAt: 1, updatedAt: 2, ...over })
+  const secInGroup = (over: Record<string, unknown> = {}) =>
+    JSON.stringify({ id: 1, name: 'X', type: 'count', sortIndex: 0, archived: false, createdAt: 1, updatedAt: 2, groupId: 1, ...over })
+  const v2 = (over: Record<string, unknown> = {}) =>
+    JSON.stringify({ app: 'comptons', version: 2, exportedAt: '', groups: [], sections: [], entries: [], ...over })
+  const reject = (text: string, name: string) => {
+    let threw = false
+    try {
+      parseBackup(text)
+    } catch {
+      threw = true
+    }
+    check(name, threw)
+  }
+
+  check('v2 : groupe valide accepté', parseBackup(v2({ groups: [JSON.parse(grp())] })).groups.length === 1)
+  check(
+    'v2 : section attachée à un groupe du backup',
+    parseBackup(v2({ groups: [JSON.parse(grp())], sections: [JSON.parse(secInGroup())] }))
+      .sections[0].groupId === 1,
+  )
+  reject(v2({ groups: [JSON.parse(grp({ id: undefined }))] }), 'rejet v2 : groupe sans id')
+  reject(v2({ groups: [JSON.parse(grp({ name: '   ' }))] }), 'rejet v2 : groupe sans nom')
+  reject(v2({ groups: [JSON.parse(grp({ sortIndex: 'a' }))] }), 'rejet v2 : groupe sortIndex invalide')
+  reject(v2({ groups: [JSON.parse(grp({ createdAt: undefined }))] }), 'rejet v2 : groupe horodatages invalides')
+  reject(v2({ groups: [JSON.parse(grp({ icon: 42 }))] }), 'rejet v2 : groupe icône non texte')
+  reject(v2({ groups: 'non' }), 'rejet v2 : groupes non tableau')
+  reject(v2({ sections: [JSON.parse(secInGroup())] }), 'rejet v2 : section → groupe inexistant')
+  reject(v2({ sections: [JSON.parse(secInGroup({ groupId: 0 }))] }), 'rejet v2 : section → groupId nul')
+
+  // Un backup v1 (sans la clé `groups`) reste importable : groupes = [].
+  const b1 = parseBackup(JSON.stringify({ app: 'comptons', version: 1, exportedAt: '', sections: [], entries: [] }))
+  check('v1 (sans groupes) toujours importable (groups = [])', b1.version === 1 && b1.groups.length === 0)
 }
 
 console.log(fail === 0 ? '✅ export/import: OK' : '❌ ' + fail + ' échec(s)')

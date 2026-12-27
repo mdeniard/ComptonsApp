@@ -127,6 +127,8 @@ export const fr = {
       'Le backup JSON contient sections + entrées. Le CSV s’ouvre dans Excel ou Numbers (une ligne par entrée).',
     importBtn: 'Importer un backup (JSON)',
     importReview: 'Importer ce backup ?',
+    /** M12-C : groupes dans le résumé d'import / l'aperçu du backup. */
+    groupsCount: (n: number) => (n === 1 ? '1 groupe' : `${n} groupes`),
     sectionsCount: (n: number) => (n === 1 ? '1 section' : `${n} sections`),
     entriesCount: (n: number) => (n === 1 ? '1 entrée' : `${n} entrées`),
     exportedAt: 'Exporté le',
@@ -219,6 +221,22 @@ export const fr = {
     },
   },
 
+  /** Groupes de sections (M12-C — regroupement visuel dans « Aujourd'hui »). */
+  groups: {
+    title: 'Groupes',
+    empty: 'Aucun groupe pour l’instant.',
+    add: 'Nouveau groupe',
+    name: 'Nom',
+    namePlaceholder: 'Ex. : Sport, Alimentation, Habitudes…',
+    nameRequired: 'Le nom est obligatoire.',
+    icon: 'Icône',
+    delete: 'Supprimer le groupe',
+    deleteConfirm: (n: number) =>
+      `Confirmer la suppression ? ${n} section(s) resteront sans groupe.`,
+    moveUp: 'Monter le groupe',
+    moveDown: 'Descendre le groupe',
+  },
+
   sectionForm: {
     createTitle: 'Nouvelle section',
     editTitle: 'Modifier la section',
@@ -230,6 +248,9 @@ export const fr = {
     unitPlaceholder: 'Ex. : reps, min, kcal, L…',
     iconLabel: 'Icône',
     colorLabel: 'Couleur',
+    /** M12-C : affectation d'une section à un groupe. */
+    group: 'Groupe',
+    groupNone: 'Sans groupe',
     goalsLabel: 'Objectifs',
     goalDaily: 'Par jour',
     goalWeekly: 'Par semaine',

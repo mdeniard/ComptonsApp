@@ -15,10 +15,13 @@
  * Vite et par Node (type-stripping, scripts/db-check.mjs).
  */
 import { db } from '../db/dexie.ts'
-import type { Entry, Section, SectionType } from '../types/index.ts'
+import type { Entry, Group, Section, SectionType } from '../types/index.ts'
 
-/** Version du format de backup (à monter à chaque évolution du schéma). */
-export const BACKUP_FORMAT_VERSION = 1
+/**
+ * Version du format de backup (à monter à chaque évolution du schéma).
+ * v2 (M12-C) : ajout des `groups` + `sections.groupId`.
+ */
+export const BACKUP_FORMAT_VERSION = 2
 
 const APP_ID = 'comptons'
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -31,6 +34,8 @@ export interface ComptonsBackup {
   version: number
   /** Date d'export (ISO 8601), '' si absente. */
   exportedAt: string
+  /** M12-C : groupes (toujours présent après `parseBackup` — [] pour un v1). */
+  groups: Group[]
   sections: Section[]
   entries: Entry[]
 }
@@ -46,7 +51,24 @@ const isStr = (v: unknown): v is string => typeof v === 'string'
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
 
-function validateSection(raw: unknown): Section {
+function validateGroup(raw: unknown): Group {
+  if (!isRecord(raw)) throw new Error('Un groupe du backup est illisible.')
+  const { id, name, sortIndex, createdAt, updatedAt } = raw
+  if (!isNum(id) || id <= 0) throw new Error('Un groupe du backup a un identifiant invalide.')
+  if (!isStr(name) || name.trim() === '') throw new Error('Un groupe du backup a un nom invalide.')
+  if (!isNum(sortIndex)) throw new Error('Un groupe du backup a un ordre d’affichage invalide.')
+  if (!isNum(createdAt) || !isNum(updatedAt)) {
+    throw new Error('Un groupe du backup a des horodatages invalides.')
+  }
+  const group: Group = { id, name: name.trim(), sortIndex, createdAt, updatedAt }
+  if (raw.icon !== undefined) {
+    if (!isStr(raw.icon)) throw new Error('Un groupe du backup a une icône illisible.')
+    group.icon = raw.icon
+  }
+  return group
+}
+
+function validateSection(raw: unknown, groupIds: Set<number>): Section {
   if (!isRecord(raw)) throw new Error('Une section du backup est illisible.')
   const { id, name, type, sortIndex, archived, createdAt, updatedAt } = raw
   if (!isNum(id) || id <= 0) throw new Error('Une section du backup a un identifiant invalide.')
@@ -85,6 +107,14 @@ function validateSection(raw: unknown): Section {
       throw new Error('Une section du backup a un objectif invalide.')
     }
     section[goal] = present
+  }
+  // M12-C : `groupId` optionnel — s'il est présent, il doit référencer
+  // un groupe du backup (pas de référence orpheline).
+  if (raw.groupId !== undefined) {
+    if (!isNum(raw.groupId) || raw.groupId <= 0 || !groupIds.has(raw.groupId)) {
+      throw new Error('Une section du backup renvoie vers un groupe inexistant.')
+    }
+    section.groupId = raw.groupId
   }
   return section
 }
@@ -135,13 +165,20 @@ export function parseBackup(text: string): ComptonsBackup {
   if (!Array.isArray(data.sections) || !Array.isArray(data.entries)) {
     throw new Error('Backup incomplet : sections ou entrées manquantes.')
   }
-  const sections = data.sections.map(validateSection)
+  // M12-C : `groups` optionnel — un backup v1 n'en a pas (→ []).
+  if (data.groups !== undefined && !Array.isArray(data.groups)) {
+    throw new Error('Backup incomplet : groupes illisibles.')
+  }
+  const groups = (data.groups ?? []).map(validateGroup)
+  const groupIds = new Set(groups.map((g) => g.id))
+  const sections = data.sections.map((s) => validateSection(s, groupIds))
   const sectionIds = new Set(sections.map((s) => s.id))
   const entries = data.entries.map((e) => validateEntry(e, sectionIds))
   return {
     app: APP_ID,
     version: data.version,
     exportedAt: isStr(data.exportedAt) ? data.exportedAt : '',
+    groups,
     sections,
     entries,
   }
@@ -152,21 +189,31 @@ export function parseBackup(text: string): ComptonsBackup {
 /* ------------------------------------------------------------------ */
 
 /** Backup JSON complet (chaîne prête à télécharger). */
-export function buildBackupText(sections: Section[], entries: Entry[], exportedAt: string): string {
+export function buildBackupText(
+  groups: Group[],
+  sections: Section[],
+  entries: Entry[],
+  exportedAt: string,
+): string {
   const backup: ComptonsBackup = {
     app: APP_ID,
     version: BACKUP_FORMAT_VERSION,
     exportedAt,
+    groups,
     sections,
     entries,
   }
   return JSON.stringify(backup, null, 2)
 }
 
-/** Backup JSON complet depuis la base (sections + entrées). */
+/** Backup JSON complet depuis la base (groupes + sections + entrées). */
 export async function buildBackupJSON(): Promise<string> {
-  const [sections, entries] = await Promise.all([db.sections.toArray(), db.entries.toArray()])
-  return buildBackupText(sections, entries, new Date().toISOString())
+  const [groups, sections, entries] = await Promise.all([
+    db.groups.toArray(),
+    db.sections.toArray(),
+    db.entries.toArray(),
+  ])
+  return buildBackupText(groups, sections, entries, new Date().toISOString())
 }
 
 /** Échappe un champ CSV (séparateur « ; » — convention Excel FR). */
@@ -220,6 +267,8 @@ export type ImportMode = 'merge' | 'replace'
 
 /** Résumé de l'import (pour le message de confirmation). */
 export interface ImportSummary {
+  groupsAdded: number
+  groupsUpdated: number
   sectionsAdded: number
   sectionsUpdated: number
   entriesAdded: number
@@ -228,31 +277,43 @@ export interface ImportSummary {
 
 /**
  * Importe un backup **déjà validé** (dans une transaction unique).
- * - `merge`   : upsert des sections/entrées par id (les données locales
- *   qui ne sont pas dans le backup sont conservées).
- * - `replace` : toute la base est effacée puis restaurée depuis le backup.
+ * - `merge`   : upsert des groupes/sections/entrées par id (les données
+ *   locales qui ne sont pas dans le backup sont conservées).
+ * - `replace` : toute la base est effacée (y compris `groups`) puis
+ *   restaurée depuis le backup.
+ *
+ * M12-C : les groupes sont restaurés **avant** les sections (les FK
+ * `sections.groupId` sont valides au moment de l'écriture des sections).
  */
 export async function importBackup(backup: ComptonsBackup, mode: ImportMode): Promise<ImportSummary> {
   const summary: ImportSummary = {
+    groupsAdded: 0,
+    groupsUpdated: 0,
     sectionsAdded: 0,
     sectionsUpdated: 0,
     entriesAdded: 0,
     entriesUpdated: 0,
   }
-  await db.transaction('rw', db.sections, db.entries, async () => {
+  await db.transaction('rw', db.groups, db.sections, db.entries, async () => {
     if (mode === 'replace') {
+      summary.groupsAdded = backup.groups.length
       summary.sectionsAdded = backup.sections.length
       summary.entriesAdded = backup.entries.length
+      await db.groups.clear()
       await db.sections.clear()
       await db.entries.clear()
     } else {
+      const existingGroups = new Set(await db.groups.toCollection().keys())
       const existingSections = new Set(await db.sections.toCollection().keys())
       const existingEntries = new Set(await db.entries.toCollection().keys())
+      summary.groupsAdded = backup.groups.filter((g) => !existingGroups.has(g.id)).length
+      summary.groupsUpdated = backup.groups.length - summary.groupsAdded
       summary.sectionsAdded = backup.sections.filter((s) => !existingSections.has(s.id)).length
       summary.sectionsUpdated = backup.sections.length - summary.sectionsAdded
       summary.entriesAdded = backup.entries.filter((e) => !existingEntries.has(e.id)).length
       summary.entriesUpdated = backup.entries.length - summary.entriesAdded
     }
+    await db.groups.bulkPut(backup.groups)
     await db.sections.bulkPut(backup.sections)
     await db.entries.bulkPut(backup.entries)
   })

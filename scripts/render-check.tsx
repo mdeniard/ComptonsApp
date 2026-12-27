@@ -153,7 +153,30 @@ async function main(): Promise<void> {
   check('retour à la vue « Aujourd’hui »', backHome)
 
   /* ---------------------------------------------------------------- */
-  console.log('\n5. ErrorBoundary : erreur forcée → écran FR → « Réessayer »')
+  console.log('\n5. Groupes (M12-C) : vue Aujourd’hui groupée')
+  // Un groupe + 1 section attachée → la vue se regroupe EN DIRECT
+  // (useLiveQuery) : en-tête de groupe, sections sans groupe d'abord.
+  const { createGroup, setSectionGroup, db } = await import('../src/db/dexie.ts')
+  const sportId = await createGroup({ name: 'Sport', icon: '🏋️', sortIndex: 0 })
+  const tractionsSec = (await db.sections.toArray()).find((s) => s.name === 'Tractions')
+  check('groupe « Sport » créé (couche db)', Number.isInteger(sportId) && tractionsSec !== undefined)
+  await setSectionGroup(tractionsSec.id, sportId)
+
+  const groupHeaderShown = await waitFor(() => bodyText().includes('Sport'))
+  check('Aujourd’hui : en-tête de groupe affiché (icône + nom)', groupHeaderShown)
+  const body = bodyText()
+  check(
+    'Aujourd’hui : sections sans groupe d’abord (Gainage avant « Sport »)',
+    body.includes('Gainage') && body.indexOf('Gainage') < body.indexOf('Sport'),
+  )
+  check(
+    'Aujourd’hui : sections sans groupe d’abord (Eau avant « Sport »)',
+    body.includes('Eau') && body.indexOf('Eau') < body.indexOf('Sport'),
+  )
+  check('Aujourd’hui : les 3 cartes sont toujours présentes', cardTitles().length === 3)
+
+  /* ---------------------------------------------------------------- */
+  console.log('\n6. ErrorBoundary : erreur forcée → écran FR → « Réessayer »')
   let shouldThrow = true
   function Flaky() {
     if (shouldThrow) throw new Error('boom (test M12-A)')

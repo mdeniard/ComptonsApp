@@ -69,13 +69,14 @@ export default function BackupCard() {
     setBusy(true)
     try {
       const s = await importBackup(pending, mode)
-      setSuccess(
-        fr.data.importSuccess(
-          `${fr.data.sectionsCount(s.sectionsAdded + s.sectionsUpdated)}, ${fr.data.entriesCount(
-            s.entriesAdded + s.entriesUpdated,
-          )}`,
-        ),
-      )
+      // M12-C : les groupes n'apparaissent que s'ils sont concernés.
+      const counts: string[] = []
+      if (s.groupsAdded + s.groupsUpdated > 0) {
+        counts.push(fr.data.groupsCount(s.groupsAdded + s.groupsUpdated))
+      }
+      counts.push(fr.data.sectionsCount(s.sectionsAdded + s.sectionsUpdated))
+      counts.push(fr.data.entriesCount(s.entriesAdded + s.entriesUpdated))
+      setSuccess(fr.data.importSuccess(counts.join(', ')))
       setPending(null)
     } catch {
       setError(fr.data.importFailed)
@@ -145,6 +146,7 @@ export default function BackupCard() {
             {fr.data.importReview}
           </p>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
+            {pending.groups.length > 0 && `${fr.data.groupsCount(pending.groups.length)} · `}
             {fr.data.sectionsCount(pending.sections.length)} ·{' '}
             {fr.data.entriesCount(pending.entries.length)}
             {exportedDate && ` · ${fr.data.exportedAt} ${exportedDate}`}

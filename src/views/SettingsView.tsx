@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import BackupCard from '../components/BackupCard'
 import EmptyState from '../components/EmptyState'
+import GroupList from '../components/GroupList'
 import SectionForm from '../components/SectionForm'
 import { listSections, setSectionOrder } from '../db/dexie'
 import { fr } from '../i18n/fr'
@@ -106,6 +107,14 @@ export default function SettingsView() {
         >
           + {fr.settings.sections.add}
         </button>
+      </section>
+
+      {/* M12-C : groupes de sections (après « Sections », avant « Données ») */}
+      <section>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+          {fr.groups.title}
+        </h2>
+        <GroupList />
       </section>
 
       <section>
