@@ -3,7 +3,19 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+/**
+ * `base` (chemin public de l'app) :
+ *
+ * - Par défaut `/` : dev local (`npm run dev`, http://localhost:5173) et
+ *   build de production (Netlify, déployé à la racine).
+ * - Dev dans le lab SSPCloud : l'app est servie derrière le proxy du lab
+ *   sous le prefixe `/proxy/5173/` (ex. `https://<ws>.user.lab.sspcloud.fr/proxy/5173/`).
+ *   Les assets utilisant des chemins absolus, sans ce prefixe le navigateur
+ *   les demande hors du proxy → 404 → page blanche. C'est le script
+ *   `npm run dev:lab` (package.json) qui pose `VITE_BASE=/proxy/5173/`.
+ */
+export default defineConfig(() => ({
+  base: process.env.VITE_BASE ?? '/',
   plugins: [
     react(),
     tailwindcss(),
@@ -39,4 +51,14 @@ export default defineConfig({
       },
     }),
   ],
-})
+  server: {
+    // Toujours joignable sur le réseau (lab) — équivalent à `--host`,
+    // sans avoir à retaper le flag.
+    host: true,
+    // Port figé : le `base` de dev (`/proxy/5173/`) doit coller au port.
+    port: 5173,
+    // Autorise l'accès au dev server via les hostnames du lab SSPCloud
+    // (les IP et localhost sont toujours autorisés par Vite).
+    allowedHosts: ['.lab.sspcloud.fr'],
+  },
+}))
