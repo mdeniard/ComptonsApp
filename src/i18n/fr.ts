@@ -30,10 +30,9 @@ export const fr = {
     quantity: 'Quantité',
   },
 
-  /** Périodes du commutateur de la heatmap. */
+  /** Périodes du commutateur de la heatmap (M13-A : Trimestre retiré). */
   periods: {
     month: 'Mois',
-    quarter: 'Trimestre',
     year: 'Année',
     /** M12-B : stats all time, heatmap adaptative (plafonnée à 3 ans). */
     all: 'Tout temps',
@@ -162,6 +161,11 @@ export const fr = {
   history: {
     title: 'Historique',
     empty: 'Aucune entrée pour cette section.',
+    /** M13-A : historique replié par défaut. */
+    show: 'Voir l’historique',
+    showCount: (n: number) =>
+      n === 1 ? 'Voir l’historique (1 entrée)' : `Voir l’historique (${n} entrées)`,
+    hide: 'Masquer l’historique',
     today: "Aujourd'hui",
     yesterday: 'Hier',
     noTime: '—',

@@ -41,6 +41,9 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [stopwatchOpen, setStopwatchOpen] = useState(false)
+  // M13-A : historique replié par défaut à chaque ouverture de la vue
+  // (composant remonté à chaque « push » → l'état repart de false).
+  const [historyOpen, setHistoryOpen] = useState(false)
 
   const section = useLiveQuery(async () => (await getSection(sectionId)) ?? null, [sectionId])
   // M11 (revue M3) : date du jour réactive (passe minuit / retour au foreground).
@@ -279,8 +282,28 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
           <p className="py-4 text-center text-sm text-neutral-400 dark:text-neutral-500">
             {fr.today.loading}
           </p>
+        ) : entries.length === 0 ? (
+          <p className="py-4 text-center text-sm text-neutral-400 dark:text-neutral-500">
+            {fr.history.empty}
+          </p>
         ) : (
-          <HistoryList section={section} entries={entries} />
+          // M13-A : la liste est repliée par défaut ; le bouton déplie /
+          // replie. L'ajout d'entrée (en-tête de carte) reste accessible.
+          <>
+            <button
+              type="button"
+              onClick={() => setHistoryOpen((o) => !o)}
+              aria-expanded={historyOpen}
+              className="w-full rounded-xl border border-dashed border-neutral-200 py-2.5 text-sm font-medium text-neutral-500 transition-colors active:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-400 dark:active:bg-neutral-800"
+            >
+              {historyOpen ? fr.history.hide : fr.history.showCount(entries.length)}
+            </button>
+            {historyOpen && (
+              <div className="mt-3">
+                <HistoryList section={section} entries={entries} />
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>
@@ -290,8 +313,8 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
 /* ------------------------------------------------------------------ */
 
 function PeriodSwitch({ period, onChange }: { period: Period; onChange: (p: Period) => void }) {
-  // M12-B : 4ᵉ période « Tout temps » (stats all time, heatmap adaptative).
-  const options: Period[] = ['month', 'quarter', 'year', 'all']
+  // M13-A : 3 périodes (Trimestre retiré — plus d'espace sur mobile).
+  const options: Period[] = ['month', 'year', 'all']
   return (
     <div
       className="flex shrink-0 rounded-xl bg-neutral-100 p-0.5 dark:bg-neutral-800"

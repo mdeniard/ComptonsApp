@@ -22,7 +22,7 @@ const check = (name, cond) => {
 }
 
 // 1. Plages
-for (const period of ['month', 'quarter', 'year']) {
+for (const period of ['month', 'year']) {
   const r = heatmapRange(period)
   check(period + ': start est un lundi', dayOfWeekMondayBased(r.start) === 0)
   check(period + ': end est un dimanche', dayOfWeekMondayBased(r.end) === 6)
@@ -32,16 +32,9 @@ for (const period of ['month', 'quarter', 'year']) {
 // ex. 2026 démarre le lundi 29 déc. 2025 car le 1er janv. 2026 est un jeudi.
 const today = new Date()
 const yr = heatmapRange('year')
-const qr = heatmapRange('quarter')
 const yearStart = new Date(today.getFullYear(), 0, 1)
 check('year: start = lundi du 1er janvier (\u00b16 jours)', (() => {
   const diff = (yearStart.getTime() - yr.start.getTime()) / 86400000
-  return diff >= 0 && diff <= 6
-})())
-const q = Math.floor(today.getMonth() / 3) * 3
-const quarterStart = new Date(today.getFullYear(), q, 1)
-check('quarter: start = lundi du 1er du trimestre (\u00b16 jours)', (() => {
-  const diff = (quarterStart.getTime() - qr.start.getTime()) / 86400000
   return diff >= 0 && diff <= 6
 })())
 

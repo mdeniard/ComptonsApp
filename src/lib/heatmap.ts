@@ -9,8 +9,11 @@
 import { parseISO } from 'date-fns'
 import { addDaysDate, beginOfDay, startOfWeekMonday, toLocalISODate } from './dates'
 
-/** Période affichée (commutateur Mois / Trimestre / Année / Tout temps). */
-export type Period = 'month' | 'quarter' | 'year' | 'all'
+/**
+ * Période affichée (commutateur Mois / Année / Tout temps).
+ * M13-A : « Trimestre » retiré (revue v1.1 — 3 périodes suffisent).
+ */
+export type Period = 'month' | 'year' | 'all'
 
 /**
  * Plafond de la fenêtre heatmap « Tout temps » (M12-B) : 156 semaines
@@ -41,17 +44,15 @@ export interface HeatmapRange {
 }
 
 /**
- * Plages de périodes : le 1er du mois / du trimestre / de l'année → aujourd'hui.
- * La grille démarre le lundi de la semaine de début et s'arrête au dimanche
- * de la semaine en cours (comme GitHub).
+ * Plages de périodes : le 1er du mois / de l'année → aujourd'hui
+ * (M13-A : « Trimestre » retiré). La grille démarre le lundi de la semaine
+ * de début et s'arrête au dimanche de la semaine en cours (comme GitHub).
  */
 export function heatmapRange(period: Period, ref: Date = new Date()): HeatmapRange {
   const today = beginOfDay(ref)
   let start: Date
   if (period === 'year') {
     start = new Date(today.getFullYear(), 0, 1)
-  } else if (period === 'quarter') {
-    start = new Date(today.getFullYear(), Math.floor(today.getMonth() / 3) * 3, 1)
   } else {
     start = new Date(today.getFullYear(), today.getMonth(), 1)
   }

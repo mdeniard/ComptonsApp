@@ -123,6 +123,34 @@ async function main(): Promise<void> {
   check('détail : bloc « Historique » présent', bodyText().includes('Historique'))
   check('détail : bouton « Retour » présent', !!document.querySelector('main button[aria-label="Retour"]'))
 
+  // M13-A : historique replié par défaut, dépliable / repliable
+  const historyToggle = Array.from(document.querySelectorAll('main button')).find(
+    (b) => (b.textContent ?? '').trim().startsWith('Voir l’historique'),
+  )
+  check(
+    'détail : historique replié par défaut (bouton « Voir l’historique (N entrées) »)',
+    historyToggle !== undefined,
+  )
+  check(
+    'détail : liste repliée (aucune ligne d’entrée, pas de bouton de modif)',
+    !document.querySelector('main button[aria-label="Modifier l’entrée"]'),
+  )
+  click(historyToggle ?? null)
+  const historyExpanded = await waitFor(
+    () => !!document.querySelector('main button[aria-label="Modifier l’entrée"]'),
+  )
+  check('historique : « Voir » déplie la liste (lignes d’entrée présentes)', historyExpanded)
+  check('historique : en-tête de jour « Aujourd’hui » affiché', bodyText().includes("Aujourd'hui"))
+  const hideHistory = Array.from(document.querySelectorAll('main button')).find(
+    (b) => (b.textContent ?? '').trim() === 'Masquer l’historique',
+  )
+  check('historique : libellé bascule sur « Masquer l’historique »', hideHistory !== undefined)
+  click(hideHistory ?? null)
+  const historyCollapsed = await waitFor(
+    () => !document.querySelector('main button[aria-label="Modifier l’entrée"]'),
+  )
+  check('historique : « Masquer » replie la liste', historyCollapsed)
+
   /* ---------------------------------------------------------------- */
   console.log('\n3. Bascule de période : Mois → Tout temps (M12-B)')
   const tabByName = (name: string) =>
