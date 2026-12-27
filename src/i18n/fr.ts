@@ -51,6 +51,18 @@ export const fr = {
     noValue: 'Aucune valeur',
   },
 
+  /** M13-D : courbe de progression (alternative à la heatmap). */
+  chart: {
+    /** Commutateur de type de graphique (choix persisté). */
+    typeLabel: 'Type de graphique',
+    heatmap: 'Heatmap',
+    curve: 'Courbe',
+    empty: 'Aucune donnée sur cette période.',
+    /** Tooltip. */
+    total: 'Total',
+    goal: 'Objectif',
+  },
+
   sectionDetail: {
     notFound: 'Section introuvable.',
   },

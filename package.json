@@ -12,6 +12,7 @@
     "icons": "node scripts/generate-icons.mjs",
     "db:check": "node scripts/db-check.mjs",
     "heatmap:check": "esbuild scripts/heatmap-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/heatmap-check.mjs --log-level=error && node node_modules/.tmp/heatmap-check.mjs",
+    "chart:check": "esbuild scripts/chart-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/chart-check.mjs --log-level=error && node node_modules/.tmp/chart-check.mjs",
     "aggregate:check": "esbuild scripts/aggregate-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/aggregate-check.mjs --log-level=error && node node_modules/.tmp/aggregate-check.mjs",
     "export:check": "esbuild scripts/export-import-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/export-import-check.mjs --log-level=error && node node_modules/.tmp/export-import-check.mjs",
     "stopwatch:check": "esbuild scripts/stopwatch-check.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/stopwatch-check.mjs --log-level=error && node node_modules/.tmp/stopwatch-check.mjs",
@@ -24,6 +25,7 @@
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

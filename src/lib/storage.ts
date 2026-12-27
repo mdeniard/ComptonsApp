@@ -11,4 +11,6 @@ export const STORAGE_KEYS = {
   onboarding: 'comptons:onboarded',
   /** Bannière d'installation masquée par l'utilisateur (M11, revue M10). */
   installDismissed: 'comptons:install-dismissed',
+  /** M13-D : type de graphique du détail section : 'heatmap' | 'chart' (global). */
+  chart: 'comptons:chart',
 } as const

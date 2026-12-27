@@ -5,12 +5,14 @@ import EntryForm from '../components/EntryForm'
 import GoalGauges from '../components/GoalGauges'
 import Heatmap from '../components/Heatmap'
 import HistoryList from '../components/HistoryList'
+import SectionChart from '../components/SectionChart'
 import StatsCard from '../components/StatsCard'
 import Stopwatch from '../components/Stopwatch'
 import { addEntry, db, entriesForSectionRange, getSection, listSectionGoals } from '../db/dexie'
 import { useToday } from '../hooks/useToday'
 import { fr } from '../i18n/fr'
 import { computeStats, computeStreak, sumBetween } from '../lib/aggregate'
+import { buildChartData } from '../lib/chart'
 import { nowHHmm, startOfWeekMonday, toLocalISODate } from '../lib/dates'
 import { goalOnDate } from '../lib/goals'
 import {
@@ -21,7 +23,16 @@ import {
   type Period,
 } from '../lib/heatmap'
 import { formatSectionValue } from '../lib/format'
+import { STORAGE_KEYS } from '../lib/storage'
 import { useStore } from '../store/useStore'
+
+/** M13-D : type de graphique de la carte (détail section). */
+type ChartType = 'heatmap' | 'chart'
+
+/** Choix persisté en localStorage (global, pas par section). */
+function loadChartType(): ChartType {
+  return localStorage.getItem(STORAGE_KEYS.chart) === 'chart' ? 'chart' : 'heatmap'
+}
 
 const selectedDayFormat = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'short',
@@ -45,6 +56,8 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   // M13-A : historique replié par défaut à chaque ouverture de la vue
   // (composant remonté à chaque « push » → l'état repart de false).
   const [historyOpen, setHistoryOpen] = useState(false)
+  // M13-D : type de graphique (heatmap | courbe) — persisté, global.
+  const [chartType, setChartType] = useState<ChartType>(loadChartType)
 
   const section = useLiveQuery(async () => (await getSection(sectionId)) ?? null, [sectionId])
   // M11 (revue M3) : date du jour réactive (passe minuit / retour au foreground).
@@ -109,11 +122,24 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   // M13-C : repère « objectif atteint » = total ≥ objectif **en vigueur à
   // chaque date** (historique des objectifs) ; sans ligne d'historique →
   // repli sur l'objectif courant (bases v1/v2, imports anciens).
+  // Référence « maintenant » commune à la heatmap et à la courbe
+  // (une seule lecture par rendu — avertissement purity unique).
+  const now = new Date()
   const days = buildHeatmapDays(
     totalsByDate,
     (iso) => goalOnDate(goalHistory, iso, section.goalDaily),
     period,
-    new Date(),
+    now,
+    firstEntryDate,
+  )
+  // M13-D : série de la courbe (mêmes fenêtre et resolveur d'objectif que
+  // la heatmap — la courbe est une **alternative** de rendu, pas une
+  // autre agrégation).
+  const chartPoints = buildChartData(
+    totalsByDate,
+    (iso) => goalOnDate(goalHistory, iso, section.goalDaily),
+    period,
+    now,
     firstEntryDate,
   )
   const periodTotal = days.reduce((t, d) => (d.inFuture ? t : t + d.total), 0)
@@ -183,36 +209,58 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
           />
         </div>
 
-        <Heatmap
-          days={days}
-          section={section}
-          selectedDate={selectedDate}
-          onSelect={setSelectedDate}
-        />
+        {/* M13-D : commutateur Heatmap | Courbe (choix persisté, global) */}
+        <div className="mb-3">
+          <ChartSwitch
+            value={chartType}
+            onChange={(t) => {
+              setChartType(t)
+              localStorage.setItem(STORAGE_KEYS.chart, t)
+            }}
+          />
+        </div>
 
-        <Legend color={section.color} />
+        {chartType === 'chart' ? (
+          <SectionChart
+            points={chartPoints}
+            color={section.color}
+            sectionType={section.type}
+            unit={section.unit}
+          />
+        ) : (
+          <>
+            <Heatmap
+              days={days}
+              section={section}
+              selectedDate={selectedDate}
+              onSelect={setSelectedDate}
+            />
 
-        {/* Jour sélectionné (tap sur un carré) — revue M5 n°2 : libellé affiché */}
-        {selectedDay && (
-          <div className="mt-3 rounded-xl bg-neutral-50 px-3 py-2 dark:bg-neutral-800/60">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
-              {fr.heatmap.selectedDay}
-            </p>
-            <p className="text-sm text-neutral-700 dark:text-neutral-200">
-              <span className="font-medium capitalize">
-                {selectedDayFormat.format(new Date(selectedDay.date + 'T00:00:00'))}
-              </span>
-              {' — '}
-              {selectedDay.total > 0
-                ? formatSectionValue(section.type, selectedDay.total, section.unit)
-                : fr.heatmap.noValue}
-              {selectedDay.goalReached && (
-                <span className="ml-1.5 font-medium text-accent-dark dark:text-accent">
-                  · {fr.heatmap.goalReached} ✓
-                </span>
-              )}
-            </p>
-          </div>
+            <Legend color={section.color} />
+
+            {/* Jour sélectionné (tap sur un carré) — revue M5 n°2 : libellé affiché */}
+            {selectedDay && (
+              <div className="mt-3 rounded-xl bg-neutral-50 px-3 py-2 dark:bg-neutral-800/60">
+                <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                  {fr.heatmap.selectedDay}
+                </p>
+                <p className="text-sm text-neutral-700 dark:text-neutral-200">
+                  <span className="font-medium capitalize">
+                    {selectedDayFormat.format(new Date(selectedDay.date + 'T00:00:00'))}
+                  </span>
+                  {' — '}
+                  {selectedDay.total > 0
+                    ? formatSectionValue(section.type, selectedDay.total, section.unit)
+                    : fr.heatmap.noValue}
+                  {selectedDay.goalReached && (
+                    <span className="ml-1.5 font-medium text-accent-dark dark:text-accent">
+                      · {fr.heatmap.goalReached} ✓
+                    </span>
+                  )}
+                </p>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -351,6 +399,38 @@ function PeriodSwitch({ period, onChange }: { period: Period; onChange: (p: Peri
           }`}
         >
           {fr.periods[p]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** M13-D : commutateur de type de graphique (Heatmap | Courbe), persisté. */
+function ChartSwitch({ value, onChange }: { value: ChartType; onChange: (t: ChartType) => void }) {
+  const options: Array<[ChartType, string]> = [
+    ['heatmap', fr.chart.heatmap],
+    ['chart', fr.chart.curve],
+  ]
+  return (
+    <div
+      className="flex w-fit shrink-0 rounded-xl bg-neutral-100 p-0.5 dark:bg-neutral-800"
+      role="tablist"
+      aria-label={fr.chart.typeLabel}
+    >
+      {options.map(([t, label]) => (
+        <button
+          key={t}
+          type="button"
+          role="tab"
+          aria-selected={value === t}
+          onClick={() => onChange(t)}
+          className={`rounded-[10px] px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            value === t
+              ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100'
+              : 'text-neutral-500 dark:text-neutral-400'
+          }`}
+        >
+          {label}
         </button>
       ))}
     </div>

@@ -330,6 +330,64 @@ async function main(): Promise<void> {
   check('base : objectif courant de la section mis à jour (40)', tractions !== undefined && (await db.sections.get(tractions.id))?.goalDaily === 40)
 
   /* ---------------------------------------------------------------- */
+  console.log('\n8. Courbe (M13-D) : commutateur Heatmap | Courbe + état vide')
+  // Revenir à « Aujourd’hui » → ouvrir « Tractions » (dans le groupe Sport).
+  const tabToday = Array.from(document.querySelectorAll('nav button[role="tab"]')).find(
+    (b) => (b.textContent ?? '').trim() === "Aujourd'hui",
+  )
+  click(tabToday ?? null)
+  const cardVisible = await waitFor(
+    () =>
+      Array.from(document.querySelectorAll('article')).find(
+        (a) => a.querySelector('h3')?.textContent === 'Tractions',
+      ) !== undefined,
+  )
+  check('carte « Tractions » présente (groupée)', cardVisible)
+  const tractionsCard = Array.from(document.querySelectorAll('article')).find(
+    (a) => a.querySelector('h3')?.textContent === 'Tractions',
+  )
+  const tractionsDetailBtn = tractionsCard?.querySelector(
+    'button[aria-label^="Voir le détail de"]',
+  )
+  check('carte « Tractions » : bouton de détail présent (groupée)', tractionsDetailBtn !== null)
+  click(tractionsDetailBtn)
+
+  const chartDetail = await waitFor(() => document.querySelector('main h1')?.textContent === 'Tractions')
+  check('détail « Tractions » affiché (heatmap par défaut)', chartDetail && !!document.querySelector('main [role="grid"]'))
+
+  // Commutateur Heatmap | Courbe
+  const chartTabs = () =>
+    Array.from(document.querySelectorAll('main div[aria-label="Type de graphique"] button[role="tab"]'))
+  const curveTab = chartTabs().find((b) => (b.textContent ?? '').trim() === 'Courbe')
+  check('commutateur : bouton « Courbe » présent', curveTab !== undefined)
+  click(curveTab ?? null)
+
+  const curveShown = await waitFor(() => !!document.querySelector('main .section-chart'))
+  check('courbe : heatmap remplacée par la courbe (conteneur .section-chart)', curveShown && !document.querySelector('main [role="grid"]'))
+  check('courbe : choix persisté en localStorage (comptons:chart = chart)', localStorage.getItem('comptons:chart') === 'chart')
+
+  // Persistance : recharger la vue (retour + réouverture) → courbe conservée
+  click(document.querySelector('main button[aria-label="Retour"]'))
+  await waitFor(() => document.querySelector('main h1')?.textContent === 'Comptons')
+  const tractionsCard2 = Array.from(document.querySelectorAll('article')).find(
+    (a) => a.querySelector('h3')?.textContent === 'Tractions',
+  )
+  click(tractionsCard2?.querySelector('button[aria-label^="Voir le détail de"]'))
+  const curvePersisted = await waitFor(() => !!document.querySelector('main .section-chart'))
+  check('courbe : choix conservé à la réouverture (persistance)', curvePersisted)
+
+  // État vide : supprimer les entrées de « Tractions » → message FR
+  await db.entries.where('sectionId').equals(tractions.id).delete()
+  const emptyChart = await waitFor(() => bodyText().includes('Aucune donnée sur cette période.'))
+  check('état vide : « Aucune donnée sur cette période. » (FR)', emptyChart && !document.querySelector('main .section-chart'))
+
+  // Retour à la heatmap (la grille se remonte)
+  const heatmapTab = chartTabs().find((b) => (b.textContent ?? '').trim() === 'Heatmap')
+  click(heatmapTab ?? null)
+  const heatmapBack = await waitFor(() => !!document.querySelector('main [role="grid"]'))
+  check('commutateur : retour « Heatmap » → la grille se remonte', heatmapBack)
+
+  /* ---------------------------------------------------------------- */
   console.log(fail === 0 ? `✅ render: OK (${pass} checks)` : `❌ ${fail} échec(s)`)
   process.exit(fail === 0 ? 0 : 1)
 }
