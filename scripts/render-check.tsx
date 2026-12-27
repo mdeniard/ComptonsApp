@@ -123,6 +123,47 @@ async function main(): Promise<void> {
   check('détail : bloc « Historique » présent', bodyText().includes('Historique'))
   check('détail : bouton « Retour » présent', !!document.querySelector('main button[aria-label="Retour"]'))
 
+  // M13-B : heatmap verticale (7 colonnes L→D, 1 ligne/semaine, bas = semaine courante)
+  const gridEl = document.querySelector('main [role="grid"]')
+  const headerRow = gridEl?.previousElementSibling
+  const headerLetters = headerRow
+    ? Array.from(headerRow.querySelectorAll('span'))
+        .map((s) => s.textContent ?? '')
+        .filter((t) => t.length === 1)
+        .join('')
+    : ''
+  check('heatmap verticale : entête L M M J V S D alignée sur la grille', headerLetters === 'LMMJVSD')
+  check(
+    'heatmap verticale : 7 colonnes de 14 px (largeur fixe ≈ 150 px)',
+    gridEl?.style.gridTemplateColumns === '30px repeat(7, 14px)',
+  )
+  check(
+    'heatmap verticale : aucun conteneur de scroll horizontal',
+    !gridEl?.closest('.overflow-x-auto'),
+  )
+  // Période « Année » : la 1ʳᵉ semaine tombe toujours en décembre (année
+  // précédente) ; le séparateur « janvier » apparaît 1 ou 2 semaines après.
+  check(
+    'heatmap verticale : séparateurs de mois (décembre → janvier)',
+    bodyText().includes('décembre') && bodyText().includes('janvier'),
+  )
+  const cells = document.querySelectorAll('main [role="grid"] button[role="gridcell"]')
+  const todayPrefix = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(
+    new Date(),
+  )
+  const lastCell = cells[cells.length - 1]
+  check(
+    'heatmap verticale : semaine courante en bas (dernier jour = aujourd’hui)',
+    (lastCell?.getAttribute('aria-label') ?? '').startsWith(todayPrefix),
+  )
+  // Tap → encart « Jour sélectionné » ; 2ᵉ tap → désélection
+  click(cells[0] ?? null)
+  const selectedShown = await waitFor(() => bodyText().includes('Jour sélectionné'))
+  check('heatmap verticale : tap → encart « Jour sélectionné » affiché', selectedShown)
+  click(cells[0] ?? null)
+  const selectedHidden = await waitFor(() => !bodyText().includes('Jour sélectionné'))
+  check('heatmap verticale : re-tap → jour désélectionné', selectedHidden)
+
   // M13-A : historique replié par défaut, dépliable / repliable
   const historyToggle = Array.from(document.querySelectorAll('main button')).find(
     (b) => (b.textContent ?? '').trim().startsWith('Voir l’historique'),

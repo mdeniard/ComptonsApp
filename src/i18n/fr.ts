@@ -40,6 +40,8 @@ export const fr = {
 
   heatmap: {
     gridLabel: 'Historique sous forme de heatmap',
+    /** M13-B : entête des 7 colonnes de la grille verticale (Lun → Dim). */
+    days: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
     less: 'Moins',
     more: 'Plus',
     goalReached: 'Objectif atteint',

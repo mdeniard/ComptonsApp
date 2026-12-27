@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { parseISO } from 'date-fns'
 import { useEffectiveTheme } from '../hooks/useTheme'
 import { fr } from '../i18n/fr'
@@ -11,14 +11,12 @@ import {
 import type { Section } from '../types'
 import { formatSectionValue } from '../lib/format'
 
-const CELL = 11 // px, taille d'un carré
+const CELL = 14 // px, taille d'un carré (M13-B : plus tap-friendly que 11 px)
 const GAP = 3 // px, espace entre carrés
-const DAY_LABEL_W = 30 // px, largeur de la colonne d'étiquettes de jours
-
-/** Étiquettes de jours affichées (lun, mer, ven, dim) — style GitHub. */
-const DAY_LABELS: Record<number, string> = { 0: 'Lun', 2: 'Mer', 4: 'Ven', 6: 'Dim' }
+const GUTTER_W = 30 // px, colonne d'étiquettes (date du lundi de chaque semaine)
 
 const shortDayFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
+const longMonthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long' })
 
 interface HeatmapProps {
   /** Jours de la grille (du lundi le plus ancien au dimanche de la semaine en cours). */
@@ -31,15 +29,20 @@ interface HeatmapProps {
 }
 
 /**
- * Heatmap type GitHub (PLAN.md §4/§5, M5) :
- * colonnes = semaines, lignes = jours (lundi en haut), intensité = valeur / max
- * de la période visible, anneau sombre = objectif du jour atteint.
+ * Heatmap **verticale** (PLAN.md §6-M13-B, ergonomie mobile) :
+ * 7 colonnes (Lun → Dim), une ligne par semaine, chronologie du **haut
+ * (passé) vers le bas (semaine courante)** — direction naturelle du scroll
+ * mobile, **aucun scroll horizontal** (~150 px de large).
+ *
+ * Même langage visuel que l'ancienne grille : intensité = valeur / max de
+ * la période visible (4 niveaux), anneau sombre = objectif du jour atteint,
+ * sélection au tap (+ échelle 1.25), légende (dehors, inchangée).
  */
 export default function Heatmap({ days, section, selectedDate, onSelect }: HeatmapProps) {
   const levels = useMemo(() => intensityLevels(days), [days])
   const base = section.color ?? '#10b981'
 
-  // Semaines (colonnes) : chunks de 7 jours (la grille commence un lundi).
+  // Semaines (lignes) : chunks de 7 jours (la grille commence un lundi).
   const weeks = useMemo(() => {
     const w: HeatmapDay[][] = []
     for (let i = 0; i < days.length; i += 7) {
@@ -48,19 +51,19 @@ export default function Heatmap({ days, section, selectedDate, onSelect }: Heatm
     return w
   }, [days])
 
-  // Étiquettes de mois : au 1er lundi dont le mois diffère du lundi précédent.
-  const monthLabels = useMemo(() => {
-    const out: Array<{ weekIndex: number; label: string }> = []
+  // Séparateurs de mois : le mois du 1er jour de la semaine diffère de
+  // celui de la semaine précédente → ligne de séparation + libellé.
+  // Le 1er mois de la fenêtre est toujours étiqueté (sans ligne au-dessus).
+  const monthSeparators = useMemo(() => {
+    const out: Array<{ weekIndex: number; label: string; first: boolean }> = []
     let prevMonth = -1
     weeks.forEach((week, wi) => {
-      const first = week[0]
-      const m = parseISO(first.date).getMonth()
+      const m = parseISO(week[0].date).getMonth()
       if (m !== prevMonth) {
         out.push({
           weekIndex: wi,
-          label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(
-            parseISO(first.date),
-          ),
+          label: longMonthFormat.format(parseISO(week[0].date)),
+          first: prevMonth === -1,
         })
         prevMonth = m
       }
@@ -68,59 +71,80 @@ export default function Heatmap({ days, section, selectedDate, onSelect }: Heatm
     return out
   }, [weeks])
 
-  const gridTemplate = `repeat(${weeks.length}, ${CELL}px)`
+  const separatorByWeek = useMemo(() => {
+    const map = new Map<number, { label: string; first: boolean }>()
+    for (const s of monthSeparators) map.set(s.weekIndex, s)
+    return map
+  }, [monthSeparators])
+
   const goalRing = goalMarkerColor(base)
   // M11 (dark mode) : l'anneau de sélection suit le thème (couleur inline).
   const isDark = useEffectiveTheme() === 'dark'
   const selectionRing = isDark ? '#f5f5f5' : '#171717'
 
   return (
-    <div className="overflow-x-auto pb-1" style={{ WebkitOverflowScrolling: 'touch' }}>
-      <div className="relative" style={{ minWidth: 'max-content' }}>
-        {/* Étiquettes de mois */}
-        <div className="relative h-4" style={{ marginLeft: DAY_LABEL_W }}>
-          {monthLabels.map((l) => (
-            <span
-              key={l.weekIndex}
-              className="absolute top-0 text-[10px] capitalize text-neutral-400 dark:text-neutral-500"
-              style={{ left: l.weekIndex * (CELL + GAP) }}
-            >
-              {l.label}
-            </span>
-          ))}
-        </div>
-
-        <div className="flex" style={{ gap: GAP }}>
-          {/* Étiquettes de jours (lundi en haut) */}
-          <div
-            className="flex flex-col text-[9px] leading-none text-neutral-400 dark:text-neutral-500"
-            style={{ width: DAY_LABEL_W - 6, gap: GAP }}
+    <div>
+      {/* Entête de colonnes : L M M J V S D, alignée sur la grille */}
+      <div className="flex items-center" style={{ gap: GAP }} aria-hidden="true">
+        <span className="shrink-0" style={{ width: GUTTER_W }} />
+        {fr.heatmap.days.map((letter, i) => (
+          <span
+            key={i}
+            className="shrink-0 text-center text-[9px] leading-none text-neutral-400 dark:text-neutral-500"
+            style={{ width: CELL }}
           >
-            {Array.from({ length: 7 }, (_, row) => (
-              <span key={row} style={{ height: CELL }} className="flex items-center">
-                {DAY_LABELS[row] ?? ''}
+            {letter}
+          </span>
+        ))}
+      </div>
+
+      {/* Grille : 1 ligne par semaine (haut = passé, bas = semaine courante) */}
+      <div
+        className="mt-1 grid"
+        style={{ gridTemplateColumns: `${GUTTER_W}px repeat(7, ${CELL}px)`, gap: GAP }}
+        role="grid"
+        aria-label={fr.heatmap.gridLabel}
+      >
+        {weeks.map((week, wi) => {
+          const separator = separatorByWeek.get(wi)
+          return (
+            <Fragment key={week[0].date}>
+              {separator && (
+                <div
+                  key={`sep-${wi}`}
+                  className="flex items-center gap-1.5 pt-0.5"
+                  style={{ gridColumn: '1 / -1', paddingLeft: GUTTER_W + GAP }}
+                >
+                  <span className="text-[10px] capitalize leading-none text-neutral-400 dark:text-neutral-500">
+                    {separator.label}
+                  </span>
+                  {!separator.first && (
+                    <span className="h-px min-w-0 flex-1 bg-neutral-200 dark:bg-neutral-700" />
+                  )}
+                </div>
+              )}
+
+              {/* Étiquette de la semaine : date du lundi (alignée sur la colonne) */}
+              <span
+                className="flex items-center text-[9px] leading-none text-neutral-400 dark:text-neutral-500"
+                style={{ width: GUTTER_W }}
+                aria-hidden="true"
+              >
+                {parseISO(week[0].date).getDate()}
               </span>
-            ))}
-          </div>
 
-          {/* Grille de carrés */}
-          <div
-            className="grid"
-            style={{
-              gridTemplateColumns: gridTemplate,
-              gridTemplateRows: `repeat(7, ${CELL}px)`,
-              gridAutoFlow: 'column', // chaque semaine = une colonne
-              gap: GAP,
-            }}
-            role="grid"
-            aria-label={fr.heatmap.gridLabel}
-          >
-            {weeks.map((week, wi) =>
-              week.map((day, row) => {
-                const level = levels[wi * 7 + row]
+              {/* Les 7 jours de la semaine (Lun → Dim) */}
+              {week.map((day, di) => {
+                const level = levels[wi * 7 + di]
                 const isSelected = selectedDate === day.date
                 if (day.inFuture) {
-                  return <span key={day.date} aria-hidden="true" />
+                  return (
+                    <span
+                      key={day.date}
+                      aria-hidden="true"
+                      style={{ width: CELL, height: CELL }}
+                    />
+                  )
                 }
                 return (
                   <button
@@ -134,7 +158,7 @@ export default function Heatmap({ days, section, selectedDate, onSelect }: Heatm
                       day.total > 0 ? formatSectionValue(section.type, day.total, section.unit) : '0'
                     }`}
                     onClick={() => onSelect?.(isSelected ? null : day.date)}
-                    className={`relative rounded-[3px] transition-transform ${
+                    className={`relative rounded-[4px] transition-transform ${
                       level === 0 ? 'bg-neutral-200 dark:bg-neutral-800' : ''
                     }`}
                     style={{
@@ -152,10 +176,10 @@ export default function Heatmap({ days, section, selectedDate, onSelect }: Heatm
                     }}
                   />
                 )
-              }),
-            )}
-          </div>
-        </div>
+              })}
+            </Fragment>
+          )
+        })}
       </div>
     </div>
   )
