@@ -7,14 +7,14 @@ PWA de comptage **flexible** : suivez n'importe quoi (tractions, gainage, calori
 - 🇫🇷 **Interface 100 % en français**
 - 🌗 **Thème clair / sombre** (suit le système)
 
-> **v1.2** — plan de développement M1 → M13 validé (voir [PLAN.md](./PLAN.md)).
+> **v1.3** — plan de développement M1 → M14 validé (voir [PLAN.md](./PLAN.md)).
 
 ## Fonctionnalités
 
 - **Sections typées libre-service** : compteur (tractions…), durée (gainage…), quantité (eau, calories…) — chacune avec son unité, son icône, sa couleur
 - **Ajout d'entrées** : valeur + horaire + note optionnelle ; valeurs rapides (+5 / +10 / +20) sur la vue « Aujourd'hui »
 - **Stopwatch global** pour les sections durée : start / pause / stop, survit aux changements d'écran et aux bascules d'app, enregistre les secondes exactes
-- **Heatmap type GitHub** par section, en **grille verticale** (7 colonnes Lun → Dim, zéro scroll horizontal, séparateurs de mois) : périodes **mois / année / tout temps** (fenêtre adaptée à la 1ʳᵉ entrée, plafonnée à 3 ans), repère « objectif du jour atteint » = objectif **en vigueur le jour concerné**
+- **Heatmap type GitHub** par section, à **granularité adaptative** : en **mois**, grille verticale **quotidienne** (7 colonnes Lun → Dim, zéro scroll horizontal, séparateurs de mois) ; en **année / tout temps**, **grille annuelle hebdomadaire** (1 case = 1 semaine, 12 lignes Jan → Déc, blocs empilés par année en « tout temps », plafonné à 3 ans) — tap sur une semaine → encart avec le **total semaine et les 7 jours détaillés** ; repère « objectif atteint » = objectif **en vigueur le jour concerné**
 - **Courbe de progression** (alternative à la heatmap, commutateur « Heatmap | Courbe » persisté) : totaux journaliers (aire + ligne, couleur de la section) + **ligne d'objectif en pointillés, tracée en escalier**, tooltip FR
 - **Historique des objectifs** : changer d'objectif ne réévalue pas le passé — chaque jour conserve l'objectif de l'époque (heatmap + courbe) ; un changement d'objectif est signalé par un hint
 - **Statistiques** sur la période visible : total, moyenne par jour actif, meilleur jour (record), série en cours — en « tout temps », l'historique **complet** de la section
@@ -57,12 +57,12 @@ Chaque module porteur a ses tests automatisés (Node, sans framework) :
 
 ```bash
 npm run db:check        # couche données Dexie (88 checks : CRUD, cascade, migrations v1→v2→v3, groupes, historique des objectifs, backup v3)
-npm run heatmap:check   # heatmap : intensités, périodes (dont « tout temps »), repères = objectif de l'époque
+npm run heatmap:check   # heatmap : intensités, périodes, repères = objectif de l'époque, grille hebdo annuelle (12 lignes, blocs, plafond)
 npm run chart:check     # courbe de progression : fenêtre, totaux/jour, ligne d'objectif en escalier, état vide
 npm run aggregate:check # stats : total, moyenne, record, série (dont all time)
 npm run export:check    # export / import JSON v3 (groupes + objectifs) + CSV (évasions, validation, compat v1/v2)
 npm run stopwatch:check # chronomètre : pause, reprise, horloge qui recule
-npm run render:check    # rendu React réel (happy-dom) : navigation, heatmap verticale, groupes, changement d'objectif, courbe (commutateur), ErrorBoundary
+npm run render:check    # rendu React réel (happy-dom) : navigation, heatmap quotidienne + hebdo (commutateur, drill-down semaine), groupes, changement d'objectif, courbe, ErrorBoundary
 npm run offline:check   # intégrité du précache (à lancer après npm run build)
 ```
 
@@ -90,7 +90,7 @@ npm run offline:check   # intégrité du précache (à lancer après npm run bui
 
 ## Plan de développement
 
-Voir [PLAN.md](./PLAN.md) — milestones M1 → M13, tous validés (**v1.2 complète**).
+Voir [PLAN.md](./PLAN.md) — milestones M1 → M14, tous validés (**v1.3 complète**).
 
 ## Identité
 

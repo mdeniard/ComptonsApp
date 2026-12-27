@@ -11,7 +11,7 @@ Tu vas coder l'app **« Comptons »**, une PWA de comptage flexible. **Ce fichie
 3. **Contraintes** : interface **100 % en français** (toute chaîne utilisateur dans `src/i18n/fr.ts`), données **100 % locales** (IndexedDB, **pas de backend**), **100 % offline**.
 4. **Identité** : nom **« Comptons »**, couleur accent **émeraude `#10b981`**, icône grille de points / tally-marks.
 5. **Méthode** : déroule les milestones **dans l'ordre** (section 6). Chaque milestone = un livrable testable → termine-le, **valide son critère ✅**, montre le résultat (fait + comment tester), **puis** passe au suivant. Applique les « Rappels » concernés. **À chaque étape livrée : `npm run lint` à 0 erreur + batterie de checks au vert + commit** (le bug « écran noir » de la v1 — voir revue v1, M12 — aurait été attrapé par le lint, qui n'avait pas été relancé après M8).
-6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) ✅ TOUS VALIDÉS (2026-12-27)** — A → B → C → D livrés dans l'ordre (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression Recharts) ; chaque sous-étape livrée et validée avant la suivante (section 6). **M14 (v1.3) 📝 PLANIFIÉ** — heatmap à **granularité adaptative** (grille annuelle 12×13 hebdomadaire en « Année » / « Tout temps », drill-down semaine) ; à implémenter et valider (section 6).
+6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) ✅ TOUS VALIDÉS (2026-12-27)** — A → B → C → D livrés dans l'ordre (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression Recharts) ; chaque sous-étape livrée et validée avant la suivante (section 6). **M14 (v1.3) ✅ VALIDÉ (2026-12-27)** — heatmap à **granularité adaptative** (Mois = jours ; Année / Tout temps = semaines : grille annuelle 12 lignes Jan→Déc, blocs annuels empilés, drill-down semaine) ; livrée et validée (section 6).
 
 ## 1. Résumé du projet
 
@@ -146,13 +146,13 @@ CountingApp/
     lib/
       dates.ts             # helper dates locales (YYYY-MM-DD, semaine/mois)
       aggregate.ts         # totaux jour / semaine / mois, moyenne, record, streak
-      heatmap.ts           # intensités + fenêtres de périodes (mois/année/tout temps) + objectif du jour (historique, v1.2) + grille hebdo annuelle 12×13 (v1.3)
+      heatmap.ts           # intensités + fenêtres de périodes (mois/année/tout temps) + objectif du jour (historique, v1.2) + grille hebdo annuelle 12 lignes (v1.3)
       format.ts            # formatage nombre / durée / unités
       exportImport.ts      # export JSON + CSV, import JSON (validation)
     store/
       useStore.ts          # état global (Zustand) : sections actives, vue courante
     components/
-      Heatmap.tsx          # heatmap — quotidienne verticale 7 colonnes (mois, v1.2) + annuelle 12×13 hebdo (année/tout temps, v1.3) : intensités, anneau objectif, sélection jour/semaine
+      Heatmap.tsx          # heatmap — quotidienne verticale 7 colonnes (mois, v1.2) + annuelle hebdo 12 lignes Jan→Déc (année/tout temps, v1.3) : intensités, anneau objectif, sélection jour/semaine
       SectionChart.tsx     # v1.2 (M13-D) : courbe de progression (Recharts) — totaux/jour + ligne d'objectif
       ProgressBar.tsx      # jauge de progression
       SectionCard.tsx      # carte section (vue Aujourd'hui)
@@ -175,7 +175,7 @@ CountingApp/
 ## 5. Écrans / vues
 
 1. **Aujourd'hui (Home)** — liste des sections ; pour chacune : total du jour, bouton d'ajout rapide, mini-jauge vs objectif du jour. **v1.1 (M12-C)** : sections **sans groupe d'abord** (ordre actuel), puis chaque **groupe** en en-tête (icône + nom) + ses sections.
-2. **Détail section** — graphique (commutateur **Mois / Année / Tout temps** — v1.2, « Trimestre » retiré) au choix **heatmap ou courbe de progression** (v1.2, choix persisté) : heatmap = **grille verticale** 7 colonnes Lun→Dim en « Mois » (v1.2) et **grille annuelle 12×13 hebdomadaire** (1 case = 1 semaine, drill-down semaine) en « Année » / « Tout temps » (v1.3) ; courbe = **totaux journaliers** + ligne d'objectif en pointillés (v1.2) ; stats (total, moyenne, record, série), objectifs jour/semaine/mois avec jauges, **historique des entrées replié par défaut** derrière « Voir l'historique » (v1.2), ajout d'entrée (+ stopwatch si durée).
+2. **Détail section** — graphique (commutateur **Mois / Année / Tout temps** — v1.2, « Trimestre » retiré) au choix **heatmap ou courbe de progression** (v1.2, choix persisté) : heatmap = **grille verticale** 7 colonnes Lun→Dim en « Mois » (v1.2) et **grille annuelle hebdomadaire** (12 lignes Jan→Déc, 1 case = 1 semaine, drill-down semaine) en « Année » / « Tout temps » (v1.3) ; courbe = **totaux journaliers** + ligne d'objectif en pointillés (v1.2) ; stats (total, moyenne, record, série), objectifs jour/semaine/mois avec jauges, **historique des entrées replié par défaut** derrière « Voir l'historique » (v1.2), ajout d'entrée (+ stopwatch si durée).
 3. **Paramètres** — gestion des sections (créer, renommer, réordonner, archiver, supprimer, modifier type/unité/couleur/iconne/objectifs/**groupe** v1.1), **gestion des groupes (v1.1)**, export/import, à propos.
 
 **Navigation** : barre d'onglets basse (Aujourd'hui | Paramètres). Le détail d'une section est une vue « push » (retour au tap).
@@ -450,7 +450,7 @@ L'utilisateur a testé la v1.2 en conditions réelles. Retours :
 
 ---
 
-### M14 — v1.3 : heatmap à granularité adaptative (semaines en Année / Tout temps) 📝 À FAIRE
+### M14 — v1.3 : heatmap à granularité adaptative (semaines en Année / Tout temps) ✅ TERMINÉ (2026-12-27)
 
 > **Principe** : la granularité de la heatmap suit la période — **Mois = jours** (grille verticale quotidienne M13-B, **inchangée**) ; **Année et Tout temps = semaines** (1 case = 1 semaine). Pas de migration, pas de changement de backup, pas de changement des stats/jauges/courbe. Fin de M14 : statut §10 + README (heatmap annuelle 12×13, drill-down semaine).
 
@@ -471,13 +471,13 @@ L'utilisateur a testé la v1.2 en conditions réelles. Retours :
 4. Checks : `heatmap:check` étendu — année à 53 semaines, mois de 14 semaines, section démarrée en milieu d'année (semaines vides avant la 1ʳᵉ entrée = niveau 0, pas d'erreur), changement d'objectif en milieu de semaine (anneau correct par jour), blocs annuels `'all'` (empilement, plafond 156 semaines, année courante partiellement future). `render:check` : bascule Mois → Année (grille 12×13 rendue), tap sur une semaine → encart semaine (total + 7 jours), re-tap ferme.
 
 **Critères d'acceptation M14** :
-- [ ] **Mois** : grille quotidienne verticale **inchangée** (non régressée, `render:check`).
-- [ ] **Année** : 12 lignes étiquetées Jan→Déc, ≤ 14 colonnes, **aucun scroll horizontal à 360 px** ; intensité = total semaine / max semaine ; semaines futures non rendues.
-- [ ] **Tout temps** : blocs **empilés par année** avec libellés, plafonnés à 3 ans ; année courante complète jusqu'à la semaine en cours.
-- [ ] Tap sur une semaine → encart « Semaine du … » : **total semaine + 7 jours** (valeurs + ✓ objectif) ; re-tap referme ; la sélection jour reste fonctionnelle en mode Mois.
-- [ ] Anneau de semaine = **≥ 1 jour** à l'objectif **de l'époque** (M13-C) ; légende hebdo affichée.
-- [ ] Cas limites couverts par `heatmap:check` : 53 semaines, mois 14 semaines, début d'année partiel, changement d'objectif en milieu de semaine, `'all'` multi-années.
-- [ ] Lint 0 erreur ; tous les checks au vert (`heatmap:check`, `aggregate:check`, `chart:check`, `render:check`, `db:check`, `export:check`, `stopwatch:check`).
+- [x] **Mois** : grille quotidienne verticale **inchangée** (non régressée, `render:check`).
+- [x] **Année** : 12 lignes étiquetées Jan→Déc, **aucun scroll horizontal à 360 px** ; intensité = total semaine / max semaine ; semaines futures non rendues. *(Correction du plan : un mois a au plus **5 lundis** → la grille a ≤ 5 colonnes (~112 px de large), pas 13-14 ; le cas « 14ᵉ colonne » ne peut pas se produire. Mécanisme validé inchangé : semaine rangée dans le mois de son lundi, colonne supplémentaire sur la ligne uniquement.)*
+- [x] **Tout temps** : blocs **empilés par année** avec libellés, plafonnés à 3 ans ; année courante complète jusqu'à la semaine en cours.
+- [x] Tap sur une semaine → encart « Semaine du … » : **total semaine + 7 jours** (valeurs + ✓ objectif) ; re-tap referme ; la sélection jour reste fonctionnelle en mode Mois.
+- [x] Anneau de semaine = **≥ 1 jour** à l'objectif **de l'époque** (M13-C) ; légende hebdo affichée.
+- [x] Cas limites couverts par `heatmap:check` : 53 semaines, début d'année partiel, début en milieu d'année, changement d'objectif en milieu de semaine, `'all'` multi-années. *(« Mois de 14 semaines » inexistante géométriquement — remplacée par « ≤ 5 semaines/mois ».)*
+- [x] Lint 0 erreur ; tous les checks au vert (`heatmap:check` +26, `aggregate:check`, `chart:check`, `render:check` 69, `db:check`, `export:check`, `stopwatch:check`).
 
 ## 7. Décisions de conception / notes (à respecter)
 
@@ -494,7 +494,7 @@ L'utilisateur a testé la v1.2 en conditions réelles. Retours :
 - **Historique des objectifs (v1.2)** : table `section_goals` (snapshot à la création + à chaque changement, `validFrom` = jour du changement, lignes passées jamais modifiées) ; repère heatmap + ligne d'objectif de la courbe = objectif **en vigueur le jour concerné** ; résolution : dernière ligne `validFrom ≤ D`, **sinon objectif courant de la section** (pas de rétro-évaluation, pas de rétro-remplissage). *(Validé avec l'utilisateur, revue v1.1.)*
 - **Courbe de progression (v1.2)** : alternative à la heatmap via un commutateur **persisté** ; **totaux journaliers** sur la période visible (pas de cumulé en v1.2 — backlog) ; **ligne d'objectif en pointillés, tracé en escalier** (historique M13-C) ; Recharts, responsive, tooltips FR. *(Validé avec l'utilisateur, revue v1.1.)*
 - **Historique replié (v1.2)** : dans la vue détail, la liste d'entrées est **repliée par défaut** derrière « Voir l'historique (N) » (lisibilité) ; pagination « Charger plus » conservée quand dépliée ; l'ajout d'entrée reste accessible au-dessus. *(Revue v1.1.)*
-- **Heatmap à granularité adaptative (v1.3)** : la granularité suit la période — **Mois = jours** (grille verticale quotidienne, inchangée) ; **Année / Tout temps = semaines** (1 case = 1 semaine, **grille annuelle 12 lignes Jan→Déc × 13 colonnes** ; semaine rangée dans le mois de son lundi, mois de 14 semaines → 14ᵉ colonne sur sa ligne ; année 53 semaines → 14ᵉ colonne ligne Déc). Tout temps = **blocs annuels empilés** avec libellés (plafond 156 semaines inchangé). Intensité = **total semaine / max semaine** (mêmes 4 teintes) ; anneau = **≥ 1 jour de la semaine à l'objectif de l'époque** (M13-C) ; **tap semaine → encart** (total + 7 jours, re-tap ferme). Stats/jauges/courbe restent à la base **quotidienne**. *(Validé avec l'utilisateur, revue v1.2.)*
+- **Heatmap à granularité adaptative (v1.3, M14 ✅)** : la granularité suit la période — **Mois = jours** (grille verticale quotidienne, inchangée) ; **Année / Tout temps = semaines** (1 case = 1 semaine, **grille annuelle 12 lignes Jan→Déc** ; semaine rangée dans le mois de son lundi, colonne = sa position dans ce mois). Tout temps = **blocs annuels empilés** avec libellés (plafond 156 semaines inchangé). Intensité = **total semaine / max semaine** (mêmes 4 teintes) ; anneau = **≥ 1 jour de la semaine à l'objectif de l'époque** (M13-C) ; **tap semaine → encart** (total + 7 jours, re-tap ferme). Stats/jauges/courbe restent à la base **quotidienne**. *(Validé avec l'utilisateur, revue v1.2. — Correction à l'implémentation : le plan mentionnait « 13 colonnes / 14ᵉ colonne » mais un mois a au plus **5 lundis** → la grille a ≤ 5 colonnes ; le cas « 14ᵉ colonne » est géométriquement impossible.)*
 - **Spécificités iOS PWA** : icônes + meta tags, mode `standalone`, safe-area (encombrements de l'iPhone), tester l'installation et l'offline sur un vrai iPhone.
 - **Format des durées** : stockées en secondes, affichées en `h min` ou `min s` selon la grandeur.
 - **Robustesse React (M12-A)** : **aucun hook après un retour conditionnel** (rule of hooks, lint `react/rules-of-hooks: error`) + **ErrorBoundary** au sommet de l'app (jamais d'écran noir : une erreur de rendu affiche un écran d'erreur FR avec « Réessayer »). Le rendu React est couvert par `render:check` (DOM simulé), car les autres checks ne testent que les libs pures. *(Revue v1.)*
@@ -535,7 +535,7 @@ L'utilisateur a testé la v1.2 en conditions réelles. Retours :
   - **M13-B** ✅ heatmap en **grille verticale** (7 colonnes Lun→Dim, carrés 14 px, séparateurs de mois, zéro scroll horizontal) (commit `f1d0d5a`)
   - **M13-C** ✅ **historique des objectifs** (table `section_goals`, Dexie v3 no-op, `goalOnDate`, repères = objectif en vigueur le jour concerné, hint FR, backup v3) (commit `4f3b89c`)
   - **M13-D** ✅ **courbe de progression** (Recharts 3.11.3, totaux/jour, ligne d'objectif en escalier, commutateur persisté `comptons:chart`, état vide FR, PWA vérifiée — `chart:check` nouveau, 17 checks) (commit `4af4756`). *Rendu Recharts non simulable sous happy-dom (ResponsiveContainer 0 px) : la courbe elle-même est validée en lab ; la contrainte est consignée (critère M13-D).*
-- **M14 (v1.3) 📝 PLANIFIÉ — en attente d'implémentation** par l'agent « code » (revue v1.2, section 6) : heatmap à **granularité adaptative** — grille annuelle **12×13 hebdomadaire** (1 case = 1 semaine) en « Année » / « Tout temps » (blocs annuels empilés), **drill-down semaine** (total + 7 jours), anneau = ≥ 1 jour à l'objectif de l'époque ; mode « Mois » quotidien inchangé ; pas de migration ni de changement de backup.
+- **M14 (v1.3) ✅ VALIDÉ (2026-12-27)** — heatmap à **granularité adaptative** : **Mois = jours** (grille verticale quotidienne M13-B, inchangée) ; **Année / Tout temps = semaines** (grille annuelle 12 lignes Jan→Déc, ~200 px, zéro scroll horizontal ; semaine rangée dans le mois de son lundi ; blocs annuels empilés avec libellés en « Tout temps », plafond 156 semaines inchangé ; anneau = ≥ 1 jour à l'objectif de l'époque M13-C ; drill-down semaine : encart total + 7 jours, re-tap ferme) (commit `95684db`). *Correction du plan consignée : un mois a au plus 5 lundis → la grille annuelle a ≤ 5 colonnes (pas 13-14) ; le mécanisme validé est inchangé.*
 - **Post-v1.3 (facultatif, non bloquant)** :
   - `fr.sectionForm.deleteConfirm` utilise la notation parenthésée « N entrée(s) seront définitivement supprimée(s) » → en faire un vrai pluriel fonction de n (cohérence avec `activeCount`, `streakValue`, `loadMoreCount`).
   - Courbe **cumulée** commutable avec le journalier (M13-D backlog).
