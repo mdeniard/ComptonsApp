@@ -11,7 +11,7 @@ Tu vas coder l'app **« Comptons »**, une PWA de comptage flexible. **Ce fichie
 3. **Contraintes** : interface **100 % en français** (toute chaîne utilisateur dans `src/i18n/fr.ts`), données **100 % locales** (IndexedDB, **pas de backend**), **100 % offline**.
 4. **Identité** : nom **« Comptons »**, couleur accent **émeraude `#10b981`**, icône grille de points / tally-marks.
 5. **Méthode** : déroule les milestones **dans l'ordre** (section 6). Chaque milestone = un livrable testable → termine-le, **valide son critère ✅**, montre le résultat (fait + comment tester), **puis** passe au suivant. Applique les « Rappels » concernés. **À chaque étape livrée : `npm run lint` à 0 erreur + batterie de checks au vert + commit** (le bug « écran noir » de la v1 — voir revue v1, M12 — aurait été attrapé par le lint, qui n'avait pas été relancé après M8).
-6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6).
+6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) 📝 PLANIFIÉ — à implémenter dans l'ordre A → B → C → D** (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression) ; chaque sous-étape livrée et validée avant la suivante (section 6).
 
 ## 1. Résumé du projet
 
@@ -42,7 +42,7 @@ Objectif : une app de comptage **flexible** où l'utilisateur crée des « secti
 - **Tailwind CSS** — styling rapide et cohérent
 - **date-fns** — manipulation de dates (locales)
 - **Zustand** — état global léger (ou hooks React si simplifié)
-- **(optionnel) Recharts** — courbes de tendance pour les stats
+- **Recharts** — courbe de progression (confirmé en **v1.2, M13-D** ; prévu optionnel dans le plan initial)
 
 > Justification : PWA → Vite/React/TS + vite-pwa est le combo le plus éprouvé, simple à déployer (statique, hostable n'importe où : Netlify, GitHub Pages, Vercel…). Dexie pour une vraie base locale avec migrations (data qui doit survivre aux évolutions).
 
@@ -95,16 +95,31 @@ Objectif : une app de comptage **flexible** où l'utilisateur crée des « secti
 
 > Un groupe ne **contient** rien par lui-même : le lien est `sections.groupId` (un groupe = une étiquette affichée). Un groupe supprimé ne supprime aucune section : ses sections passent « sans groupe ».
 
+### Table `section_goals` (**v1.2, M13-C**)
+| Champ | Type | Description |
+|---|---|---|
+| `id` | number (auto-incrément) | clé primaire (`++id` Dexie) |
+| `sectionId` | number | FK → `sections.id` |
+| `goalDaily` | number? | snapshot de l'objectif / jour en vigueur à partir de `validFrom` |
+| `goalWeekly` | number? | snapshot de l'objectif / semaine |
+| `goalMonthly` | number? | snapshot de l'objectif / mois |
+| `validFrom` | string | `'YYYY-MM-DD'` — date d'effet (jour du changement) |
+| `createdAt` | number | timestamp (ms) |
+
+> **Historique des objectifs** (revue v1.1) : à chaque changement d'objectif, une **nouvelle ligne** est insérée (`validFrom` = jour du changement) — les lignes passées sont **jamais modifiées**. Objectif en vigueur pour le jour D = dernière ligne avec `validFrom ≤ D` ; **aucune ligne → l'objectif courant de la section** (jamais de rétro-évaluation des jours passés). Le repère heatmap « objectif du jour atteint » et la ligne d'objectif de la courbe utilisent l'objectif **du jour concerné**.
+
 ### Index Dexie
 - `entries`: `++id`, `sectionId`, `[sectionId+date]`, `date`
 - `sections`: `++id`, `sortIndex`, `archived`
 - `groups` (**v1.1**): `++id`, `sortIndex`
+- `section_goals` (**v1.2**): `++id`, `[sectionId+validFrom]`
 
 ### Migrations
 Versions Dexie (`.version(n)`) pour évoluer le schéma sans perdre les données. Toujours versionner.
 
-- **v1** (actuelle) : `sections: '++id, sortIndex, archived'`, `entries: '++id, sectionId, [sectionId+date], date'`.
+- **v1** (initiale) : `sections: '++id, sortIndex, archived'`, `entries: '++id, sectionId, [sectionId+date], date'`.
 - **v2** (M12-C) : + table `groups: '++id, sortIndex'` (le spec `sections` est inchangé — `groupId` est un champ optionnel non indexé). Définition Dexie : `this.version(2).stores({ sections: '++id, sortIndex, archived', groups: '++id, sortIndex' })`. Migration **no-op** sur les données existantes.
+- **v3** (M13-C) : + table `section_goals: '++id, [sectionId+validFrom]'`. Définition Dexie : `this.version(3).stores({ sections: '++id, sortIndex, archived', groups: '++id, sortIndex', section_goals: '++id, [sectionId+validFrom]' })`. Migration **no-op** (nouvelle table vide) ; **pas de rétro-remplissage** — la règle de résolution « aucune ligne → objectif courant de la section » couvre les bases v1/v2 et les imports anciens.
 
 ## 4. Architecture / structure de fichiers
 
@@ -124,20 +139,21 @@ CountingApp/
   src/
     main.tsx
     App.tsx                # routing + layout + barre d'onglets (+ ErrorBoundary, M12-A)
-    types/index.ts         # Section, Entry, Group (v1.1), enums, types d'objectif
+    types/index.ts         # Section, Entry, Group (v1.1), SectionGoal (v1.2), enums, types d'objectif
     db/
       dexie.ts             # schéma Dexie + versions/migrations + helpers CRUD
       seed.ts              # données démo optionnelles (1ères lances)
     lib/
       dates.ts             # helper dates locales (YYYY-MM-DD, semaine/mois)
       aggregate.ts         # totaux jour / semaine / mois, moyenne, record, streak
-      heatmap.ts           # calcul des intensités de la heatmap (+ période 'all', v1.1)
+      heatmap.ts           # calcul des intensités + fenêtres de périodes (mois/année/tout temps) + objectif du jour (historique, v1.2)
       format.ts            # formatage nombre / durée / unités
       exportImport.ts      # export JSON + CSV, import JSON (validation)
     store/
       useStore.ts          # état global (Zustand) : sections actives, vue courante
     components/
-      Heatmap.tsx          # composant heatmap type GitHub
+      Heatmap.tsx          # heatmap — grille verticale 7 colonnes Lun→Dim (v1.2) : intensités, anneau objectif, sélection
+      SectionChart.tsx     # v1.2 (M13-D) : courbe de progression (Recharts) — totaux/jour + ligne d'objectif
       ProgressBar.tsx      # jauge de progression
       SectionCard.tsx      # carte section (vue Aujourd'hui)
       EntryForm.tsx        # formulaire d'ajout (valeur + horaire + note)
@@ -159,7 +175,7 @@ CountingApp/
 ## 5. Écrans / vues
 
 1. **Aujourd'hui (Home)** — liste des sections ; pour chacune : total du jour, bouton d'ajout rapide, mini-jauge vs objectif du jour. **v1.1 (M12-C)** : sections **sans groupe d'abord** (ordre actuel), puis chaque **groupe** en en-tête (icône + nom) + ses sections.
-2. **Détail section** — heatmap (commutateur mois / trimestre / année / **tout temps** v1.1), stats (total, moyenne, record, série), objectifs jour/semaine/mois avec jauges, historique des entrées (groupé par jour), ajout d'entrée (+ stopwatch si durée).
+2. **Détail section** — graphique (commutateur **Mois / Année / Tout temps** — v1.2, « Trimestre » retiré) au choix **heatmap ou courbe de progression** (v1.2, choix persisté) : heatmap = **grille verticale** 7 colonnes Lun→Dim (v1.2) ; courbe = **totaux journaliers** + ligne d'objectif en pointillés (v1.2) ; stats (total, moyenne, record, série), objectifs jour/semaine/mois avec jauges, **historique des entrées replié par défaut** derrière « Voir l'historique » (v1.2), ajout d'entrée (+ stopwatch si durée).
 3. **Paramètres** — gestion des sections (créer, renommer, réordonner, archiver, supprimer, modifier type/unité/couleur/iconne/objectifs/**groupe** v1.1), **gestion des groupes (v1.1)**, export/import, à propos.
 
 **Navigation** : barre d'onglets basse (Aujourd'hui | Paramètres). Le détail d'une section est une vue « push » (retour au tap).
@@ -338,6 +354,91 @@ L'utilisateur a testé la v1 complète en conditions réelles (VS Code local). R
 - [x] Roundtrip JSON avec groupes (merge + replace) ; import d'un backup v1 OK ; backup v2 sur app v2 OK (`db:check` §9 + `export:check` §6).
 - [x] `db:check` (54 checks) + `export:check` étendus et au vert ; `render:check` (24 checks) couvre une vue Aujourd'hui groupée.
 
+---
+
+### 📌 Revue v1.1 — retours du test utilisateur réel (post-M12)
+
+L'utilisateur a testé la v1.1 en conditions réelles. Retours :
+- ✅ **L'accès aux statistiques n'est plus buggé** (fix M12-A validé en usage réel).
+- ✅ **Le groupement des sections est validé** : on y touche pas.
+- 🔧 **Périodes** : conserver **Mois / Année / Tout temps** — **retirer « Trimestre »** (M13-A).
+- 🔧 **Heatmap mobile** : l'affichage horizontal type GitHub n'est pas ergonomique sur mobile (scroll horizontal, petits carrés) → **grille verticale** (M13-B, option validée par l'utilisateur).
+- 🔧 **Historique des objectifs** : changer l'objectif ne doit **pas** réévaluer les jours passés — le repère « objectif atteint » doit utiliser l'objectif **en vigueur le jour concerné** (M13-C).
+- ➕ **Autre type de graphique** : une **courbe de progression** (**totaux par jour**, option validée) en alternative à la heatmap (M13-D).
+- 🔧 **Lisibilité du détail** : l'historique complet affiché en continu alourdit la vue → le **replier** derrière un bouton « Voir l'historique » (M13-A).
+
+---
+
+### M13 — v1.2 : ergonomie mobile + profondeur d'analyse 📝 À FAIRE
+
+> **Ordre impératif : A → B → C → D.** Chaque sous-étape = livrable testable (lint + checks + commit) avant la suivante. B et C touchent tous deux la heatmap (B = mise en page, C = logique des repères) ; D profite des deux. Fin de M13 : statut §10 + README (fonctionnalités : heatmap verticale, courbe de progression, historique des objectifs, périodes mois/année/tout temps).
+
+#### M13-A — Périodes Mois/Année/Tout temps + historique replié
+
+**Travaux** :
+1. **Retrait de « Trimestre »** : `Period = 'month' | 'year' | 'all'` (`lib/heatmap.ts`) ; retirer `'quarter'` de `heatmapRange`/`heatmapRangeAll`, du `PeriodSwitch` (→ 3 onglets, + d'espace sur mobile) et de `fr.periods` (chaîne orpheline supprimée). Mettre à jour `heatmap:check` (supprimer les cas trimestre) et `render:check` si des périodes y sont citées.
+2. **Historique replié par défaut** (`SectionDetailView`) : la liste des entrées n'est plus affichée en continu → carte « Historique » avec compteur et bouton **« Voir l'historique »** qui **déplie** la liste existante (groupée par jour, paginée « Charger plus ») ; le même bouton **replie** (libellé « Masquer l'historique »). L'ajout d'entrée (bouton « + Ajouter une entrée ») reste visible au-dessus, non affecté. État **replié par défaut** à chaque ouverture de la vue. i18n : `fr.history.show` / `showCount(n)` / `hide`.
+
+**Critères d'acceptation M13-A** :
+- [ ] Commutateur = **Mois / Année / Tout temps** (pas de « Trimestre ») ; les 3 périodes fonctionnent (heatmap + stats).
+- [ ] Historique replié par défaut ; « Voir l'historique (N entrées) » déplie la liste paginée ; repliable ; l'ajout d'entrée reste accessible.
+- [ ] Lint 0 erreur ; `heatmap:check`, `aggregate:check`, `render:check` (mis à jour) au vert.
+
+#### M13-B — Heatmap : grille verticale (ergonomie mobile)
+
+**Constat** : la grille horizontale type GitHub force un scroll horizontal (~760 px en « Année », ~2200 px en « Tout temps ») et des carrés de 11 px peu praticables au doigt sur mobile.
+
+**Travaux** (composant `Heatmap.tsx` — **même langage visuel** : mêmes teintes d'intensité, anneau « objectif atteint », sélection, légende) :
+1. **Grille transposée** : **7 colonnes (Lun → Dim), une ligne par semaine** ; chronologie de **haut (passé) vers le bas (semaine courante)** — direction naturelle du scroll mobile. Entête de colonnes : **L M M J V S D**.
+2. **Carrés 14 px** (gap 3 px) → ligne ≈ 17 px ; largeur totale ≈ 30 px (étiquettes) + 7 × 17 px ≈ **150 px : aucun scroll horizontal** (rentre dans `max-w-md` sur tous les téléphones).
+3. **Séparateurs de mois** : quand le mois change d'une semaine à l'autre, ligne de séparation fine + libellé du mois (« Mars », « Avril »…) — remplace les étiquettes de mois du haut de l'ancienne grille.
+4. Intensité (niveaux 0-4), anneau « objectif atteint », sélection au tap (+ échelle 1.25), encart « Jour sélectionné », légende : **inchangés**. Fenêtres de période inchangées (mois / année / tout temps plafonné 156 semaines).
+5. `lib/heatmap.ts` : la logique de calcul (jours, intensités, niveaux) est **indépendante du layout** — ne pas la modifier ; seul le rendu du composant change.
+
+**Critères d'acceptation M13-B** :
+- [ ] **Aucun scroll horizontal** à 360 px de large pour les 3 périodes ; semaine courante en bas ; entêtes L M M J V S D alignés sur les colonnes.
+- [ ] Tap/sélection d'un jour + encart « Jour sélectionné » fonctionnels ; anneau « objectif atteint » visible ; légende inchangée.
+- [ ] Rendu clair + sombre cohérent (mêmes teintes) ; `render:check` étendu (layout vertical : 7 colonnes, séparateurs de mois).
+
+#### M13-C — Historique des objectifs (le repère suit l'objectif **du jour**)
+
+**Constat** : le repère « objectif du jour atteint » est évalué avec l'objectif **actuel** sur toute la période — un changement d'objectif réévalue donc les jours passés, ce que l'utilisateur ne veut pas (il veut voir sa progression par rapport à l'objectif **de l'époque**).
+
+**Modèle de données (migration Dexie v3)** :
+- Nouvelle table `section_goals` (§3) : `++id, sectionId, goalDaily?, goalWeekly?, goalMonthly?, validFrom ('YYYY-MM-DD'), createdAt`, index `[sectionId+validFrom]` (+ type `SectionGoal` dans `src/types/index.ts`).
+- **Écriture** : 1 ligne à la **création** de la section (`validFrom` = date de création) ; à chaque **modification d'objectif** dans le SectionForm → **insertion d'une nouvelle ligne** (`validFrom` = le jour du changement) ; **jamais de modification des lignes passées**. La section garde ses objectifs courants comme aujourd'hui ; la table est l'historique.
+- **Résolution** : objectif en vigueur pour le jour D = **dernière ligne avec `validFrom ≤ D`** ; **aucune ligne → l'objectif courant de la section** (règle de repli : aucune base v1/v2 ni import ancien ne perd ses repères, pas besoin de rétro-remplissage). Fonction **pure et testable** (ex. `goalOnDate(history, dateISO, currentGoal)` dans `lib/`).
+- **Heatmap** : `goalReached` du jour D = `total(D) ≥ goalDaily en vigueur le D` (remplace l'usage de `section.goalDaily` en dur). La jauge « aujourd'hui » utilise l'objectif en vigueur aujourd'hui (= le courant) — comportement inchangé.
+- **UX** : après enregistrement d'un **changement** d'objectif, hint FR (SectionForm) : « Le nouvel objectif s'applique à partir d'aujourd'hui. Les jours antérieurs conservent l'objectif de l'époque. »
+- **Backup** : `version: 3` + tableau `section_goals` (validation stricte : `sectionId` référencé, `validFrom` au format date, objectifs optionnels numériques ≥ 0) ; `BACKUP_FORMAT_VERSION = 3`. **Backups v1/v2 restant importables** (table absente → repli « objectif courant » à l'affichage). Merge = upsert par id ; replace = `clear()` inclus.
+
+**Critères d'acceptation M13-C** :
+- [ ] Changer l'objectif → **repères des jours passés inchangés** ; les jours à partir du jour du changement utilisent le nouvel objectif (scénarios `db:check` + `render:check`).
+- [ ] `goalOnDate` : aucune ligne → objectif courant ; lignes multiples → dernière ligne `validFrom ≤ D` (cas couverts par check).
+- [ ] Base v1/v2 montée en v3 sans perte ; roundtrip backup v3 (merge + replace) ; import v1/v2 OK (pas d'historique → repli objectif courant).
+- [ ] Hint affiché après changement d'objectif (chaîne dans `fr.ts`).
+
+#### M13-D — Courbe de progression (type de graphique alternatif)
+
+**Travaux** :
+1. **Commutateur de type de graphique** dans la carte du graphique (détail section) : « **Heatmap | Courbe** » — choix **persisté** en localStorage (clé `comptons:chart`, dans `lib/storage.ts`), global (pas par section). Le commutateur de **période** (Mois/Année/Tout temps) reste **commun** aux deux types de graphique.
+2. **Courbe** : nouveau composant `src/components/SectionChart.tsx` avec **Recharts** (nouvelle dépendance) — **totaux journaliers** sur la période visible : aire + ligne, couleur = couleur de la section (défaut = accent), hauteur ~180 px, `ResponsiveContainer` (mobile), axe X = dates (libellés FR compacts, intervalle auto), axe Y = valeurs (formatées selon le type de section, `formatSectionValue`), tooltip FR (date + valeur).
+3. **Ligne de référence de l'objectif** : ligne **en pointillés, tracé en escalier** — pour chaque jour de la période, la valeur de l'objectif du jour **en vigueur** (via M13-C) ; affichée seulement si un objectif du jour est défini.
+4. **État vide** : aucune entrée sur la période → « Aucune donnée sur cette période. » (FR).
+5. **PWA** : les assets Recharts doivent être pré-cachés — `npm run build` + `offline:check` au vert après ajout de la dépendance (le `globPatterns` existant couvre js/css ; à vérifier).
+6. Stats / jauges / historique : **inchangés** (la courbe remplace uniquement le rendu de la heatmap dans sa carte).
+
+**Critères d'acceptation M13-D** :
+- [ ] Commutateur Heatmap | Courbe fonctionnel, choix **persisté** après rechargement ; les 3 périodes fonctionnent avec la courbe.
+- [ ] Courbe lisible sur mobile (360 px) : aire + ligne, tooltip FR, ligne d'objectif en pointillés en escalier si objectif du jour défini.
+- [ ] Section sans données sur la période → état vide FR.
+- [ ] `npm run build` + `offline:check` au vert (100 % offline conservé) ; `render:check` couvre le commutateur + l'état vide (si le rendu Recharts n'est pas simulable sous happy-dom, la courbe elle-même est validée par test manuel — à consigner).
+
+**Post-M13 (backlog, non bloquant)** :
+- `fr.sectionForm.deleteConfirm` → vrai pluriel fonction de n (en attente depuis la v1).
+- Courbe **cumulée** (alternative « total cumulé » commutable avec le journalier) — à confirmer avec l'utilisateur.
+- Stats / vue de niveau « groupe » — à confirmer (candidat v1.3).
+
 ## 7. Décisions de conception / notes (à respecter)
 
 - **Couleur de la heatmap** : intensité = valeur / **max de la période visible** (style GitHub), **+ repère distinct pour « objectif du jour atteint »**. *(Validé.)*
@@ -347,7 +448,12 @@ L'utilisateur a testé la v1 complète en conditions réelles (VS Code local). R
 - **Migration des données** : versions Dexie obligatoires à chaque évolution du schéma.
 - **Performance** : index `[sectionId+date]` ; agréger uniquement sur la période visible (pas tout l'historique) — **exception v1.1** : la période « Tout temps » agrége tout l'historique **en mémoire** (entrées déjà chargées pour l'historique, zéro requête DB supplémentaire) et la heatmap y est **plafonnée à 156 semaines** (grille bornée, perf garantie). *(Validé avec l'utilisateur, revue v1.)*
 - **Stats « Tout temps » (v1.1)** : période `all` = fenêtre heatmap 1ʳᵉ entrée → aujourd'hui (plafond 156 semaines ; fallback « année en cours » si aucune entrée) ; stats (total/moyenne/record/jours actifs) = historique complet ; série déjà all time. *(Validé avec l'utilisateur, revue v1.)*
-- **Groupes (v1.1)** : regroupement **visuel simple** — pas de stats/totaux de groupe, pas de vue « groupe » en v1.1 (candidat v1.2 si besoin). Un groupe = étiquette (`groups` table + `sections.groupId`), sans cascade à la suppression. Sections sans groupe affichées d'abord. *(Validé avec l'utilisateur, revue v1.)*
+- **Groupes (v1.1)** : regroupement **visuel simple** — pas de stats/totaux de groupe, pas de vue « groupe » en v1.1 (candidat v1.3 si besoin). Un groupe = étiquette (`groups` table + `sections.groupId`), sans cascade à la suppression. Sections sans groupe affichées d'abord. *(Validé avec l'utilisateur, revue v1 ; re-validé en revue v1.1.)*
+- **Périodes (v1.2)** : **Mois / Année / Tout temps** — « Trimestre » **retiré** (commutateur 3 onglets). *(Validé avec l'utilisateur, revue v1.1.)*
+- **Heatmap verticale (v1.2)** : grille transposée — **7 colonnes Lun→Dim, 1 ligne par semaine**, chronologie haut (passé) → bas (semaine courante), carrés 14 px, séparateurs de mois, **zéro scroll horizontal** (≈150 px de large) ; **même langage visuel** que la grille GitHub (teintes d'intensité, anneau objectif, sélection, légende). La logique `lib/heatmap.ts` (jours, intensités) est indépendante du layout. *(Validé avec l'utilisateur, revue v1.1.)*
+- **Historique des objectifs (v1.2)** : table `section_goals` (snapshot à la création + à chaque changement, `validFrom` = jour du changement, lignes passées jamais modifiées) ; repère heatmap + ligne d'objectif de la courbe = objectif **en vigueur le jour concerné** ; résolution : dernière ligne `validFrom ≤ D`, **sinon objectif courant de la section** (pas de rétro-évaluation, pas de rétro-remplissage). *(Validé avec l'utilisateur, revue v1.1.)*
+- **Courbe de progression (v1.2)** : alternative à la heatmap via un commutateur **persisté** ; **totaux journaliers** sur la période visible (pas de cumulé en v1.2 — backlog) ; **ligne d'objectif en pointillés, tracé en escalier** (historique M13-C) ; Recharts, responsive, tooltips FR. *(Validé avec l'utilisateur, revue v1.1.)*
+- **Historique replié (v1.2)** : dans la vue détail, la liste d'entrées est **repliée par défaut** derrière « Voir l'historique (N) » (lisibilité) ; pagination « Charger plus » conservée quand dépliée ; l'ajout d'entrée reste accessible au-dessus. *(Revue v1.1.)*
 - **Spécificités iOS PWA** : icônes + meta tags, mode `standalone`, safe-area (encombrements de l'iPhone), tester l'installation et l'offline sur un vrai iPhone.
 - **Format des durées** : stockées en secondes, affichées en `h min` ou `min s` selon la grandeur.
 - **Robustesse React (M12-A)** : **aucun hook après un retour conditionnel** (rule of hooks, lint `react/rules-of-hooks: error`) + **ErrorBoundary** au sommet de l'app (jamais d'écran noir : une erreur de rendu affiche un écran d'erreur FR avec « Réessayer »). Le rendu React est couvert par `render:check` (DOM simulé), car les autres checks ne testent que les libs pures. *(Revue v1.)*
@@ -365,6 +471,7 @@ L'utilisateur a testé la v1 complète en conditions réelles (VS Code local). R
 - [x] Données **persistantes** et **privées** (local IndexedDB).
 
 > **Critères v1.1 (M12)** : voir les critères d'acceptation de M12-A / M12-B / M12-C (section 6).
+> **Critères v1.2 (M13)** : voir les critères d'acceptation de M13-A / M13-B / M13-C / M13-D (section 6).
 
 ## 9. Identité de l'app (✅ validée)
 
@@ -381,8 +488,14 @@ L'utilisateur a testé la v1 complète en conditions réelles (VS Code local). R
   - **M12-A** ✅ fix écran noir (bug hooks) + ErrorBoundary + `render:check` (preuve anti-régression démontrée) + lint obligatoire à chaque étape
   - **M12-B** ✅ période « Tout temps » (stats all time, heatmap adaptative plafonnée à 156 semaines)
   - **M12-C** ✅ groupes de sections (table `groups`, Dexie v2 no-op, UI, export/import v2)
-- **Post-v1.1 (facultatif, non bloquant)** :
+- **M13 (v1.2) 📝 PLANIFIÉ — en attente d'implémentation** par l'agent « code », dans l'ordre (revue v1.1, section 6) :
+  - **M13-A** périodes **Mois / Année / Tout temps** (retrait « Trimestre ») + **historique replié** par défaut
+  - **M13-B** heatmap en **grille verticale** (7 colonnes Lun→Dim, carrés 14 px, séparateurs de mois, zéro scroll horizontal)
+  - **M13-C** **historique des objectifs** (table `section_goals`, Dexie v3 no-op, repères = objectif en vigueur le jour concerné, backup v3)
+  - **M13-D** **courbe de progression** (Recharts, totaux/jour, ligne d'objectif en escalier, commutateur persisté, PWA vérifiée)
+- **Post-v1.2 (facultatif, non bloquant)** :
   - `fr.sectionForm.deleteConfirm` utilise la notation parenthésée « N entrée(s) seront définitivement supprimée(s) » → en faire un vrai pluriel fonction de n (cohérence avec `activeCount`, `streakValue`, `loadMoreCount`).
-  - Stats / vue de niveau « groupe » (candidat v1.2, à confirmer avec l'utilisateur).
+  - Courbe **cumulée** commutable avec le journalier (M13-D backlog).
+  - Stats / vue de niveau « groupe » (candidat v1.3, à confirmer avec l'utilisateur).
 - **`PLAN.md` (à la racine du projet) est la source de vérité.**
 - Procédure : valider chaque milestone avant de passer au suivant ; consigner les rappels de revue sous le milestone concerné ; **`npm run lint` à 0 erreur à chaque étape livrée** (revue v1).
