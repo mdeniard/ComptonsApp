@@ -11,7 +11,7 @@ Tu vas coder l'app **« Comptons »**, une PWA de comptage flexible. **Ce fichie
 3. **Contraintes** : interface **100 % en français** (toute chaîne utilisateur dans `src/i18n/fr.ts`), données **100 % locales** (IndexedDB, **pas de backend**), **100 % offline**.
 4. **Identité** : nom **« Comptons »**, couleur accent **émeraude `#10b981`**, icône grille de points / tally-marks.
 5. **Méthode** : déroule les milestones **dans l'ordre** (section 6). Chaque milestone = un livrable testable → termine-le, **valide son critère ✅**, montre le résultat (fait + comment tester), **puis** passe au suivant. Applique les « Rappels » concernés. **À chaque étape livrée : `npm run lint` à 0 erreur + batterie de checks au vert + commit** (le bug « écran noir » de la v1 — voir revue v1, M12 — aurait été attrapé par le lint, qui n'avait pas été relancé après M8).
-6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) 📝 PLANIFIÉ — à implémenter dans l'ordre A → B → C** (fix écran noir, « Tout temps », groupes de sections) ; chaque sous-étape livrée et validée avant la suivante (section 6).
+6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6).
 
 ## 1. Résumé du projet
 
@@ -275,9 +275,9 @@ L'utilisateur a testé la v1 complète en conditions réelles (VS Code local). R
 
 ---
 
-### M12 — v1.1 : fix écran noir + « Tout temps » + groupes 📝 À FAIRE
+### M12 — v1.1 : fix écran noir + « Tout temps » + groupes ✅
 
-> **Ordre impératif : A → B → C.** Chaque sous-étape = livrable testable (lint + checks + commit) avant la suivante. Fin de M12 : mise à jour du statut ci-dessous + README (fonctionnalités : stats « Tout temps », groupes ; batterie de vérifications : `render:check`).
+> **Ordre impératif : A → B → C.** Chaque sous-étape = livrable testable (lint + checks + commit) avant la suivante. ✅ Fin de M12 : statut ci-dessous + README mis à jour (fonctionnalités : stats « Tout temps », groupes ; batterie de vérifications : `render:check`).
 
 #### M12-A — 🔴 Fix écran noir du détail de section (critique)
 
@@ -288,10 +288,10 @@ L'utilisateur a testé la v1 complète en conditions réelles (VS Code local). R
 4. **Procédure** : rappeler dans le code de chaque étape M12 (et pour la suite) : `npm run lint` + batterie de checks avant commit.
 
 **Critères d'acceptation M12-A** :
-- [ ] Clic sur n'importe quelle section (avec ou sans données, thème clair et sombre) → détail affiché, **pas d'écran noir**.
-- [ ] `render:check` passe — et **échoue** si l'on réintroduit volontairement le `useMemo` conditionnel (preuve anti-régression, à démontrer puis revenir en arrière).
-- [ ] Erreur artificielle forcée dans un enfant (test) → écran d'erreur FR + « Réessayer » remet l'app en état.
-- [ ] `npm run lint` 0 erreur ; tous les checks existants passent.
+- [x] Clic sur n'importe quelle section (avec ou sans données, thème clair et sombre) → détail affiché, **pas d'écran noir** (couvert par `render:check`).
+- [x] `render:check` passe — et **échoue** si l'on réintroduit volontairement le `useMemo` conditionnel (preuve anti-régression démontrée : 6 échecs avec l'erreur exacte de la v1, puis revert).
+- [x] Erreur artificielle forcée dans un enfant (test) → écran d'erreur FR + « Réessayer » remet l'app en état (scénario 6 de `render:check`).
+- [x] `npm run lint` 0 erreur ; tous les checks existants passent.
 
 #### M12-B — Période « Tout temps » (stats all time par section)
 
@@ -305,9 +305,9 @@ L'utilisateur a testé la v1 complète en conditions réelles (VS Code local). R
 **Justification du plafond** (décision validée avec l'utilisateur) : le commutateur mois/trimestre/année sert déjà à changer d'échelle ; « Tout temps » doit s'**adapter à l'historique réel** — un utilisateur qui a commencé il y a 2 semaines voit une grille resserrée sur 2 semaines (pas 3 ans de cases vides), un utilisateur historique voit exactement 3 ans de heatmap tandis que ses **stats** restent 100 % all time.
 
 **Critères d'acceptation M12-B** :
-- [ ] « Tout temps » : total / moyenne / record / jours actifs = historique **complet** de la section (vérifiable à la main sur la base de test).
-- [ ] Section récente (quelques jours d'entrées) → heatmap « Tout temps » compacte, **sans jours vides en tête** ; section sans entrée → grille identique à « Année » ; historique > 3 ans → heatmap plafonnée à 156 semaines, stats inchangées (all time).
-- [ ] Mois / Trimestre / Année non régressés ; `heatmap:check` + `aggregate:check` étendus (fenêtre `'all'`, plafond 156 semaines, fallback sans entrée) ; `render:check` couvre le basculement Mois → Tout temps.
+- [x] « Tout temps » : total / moyenne / record / jours actifs = historique **complet** de la section (vérifié par `aggregate:check` sur un historique simulé de 400 semaines).
+- [x] Section récente → heatmap « Tout temps » compacte **sans jours vides en tête** ; section sans entrée → grille identique à « Année » ; historique > 3 ans → heatmap plafonnée à 156 semaines, stats inchangées (all time) — tous cas couverts par `heatmap:check`.
+- [x] Mois / Trimestre / Année non régressés ; `heatmap:check` + `aggregate:check` étendus (fenêtre `'all'`, plafond 156 semaines, fallback sans entrée) ; `render:check` couvre le basculement Mois → Tout temps (scénario 3).
 
 #### M12-C — Groupes de sections (regroupement visuel simple)
 
@@ -331,12 +331,12 @@ L'utilisateur a testé la v1 complète en conditions réelles (VS Code local). R
 - **CSV : inchangé** (entrées uniquement).
 
 **Critères d'acceptation M12-C** :
-- [ ] Migration v1 → v2 : une base existante (v1, avec données) monte sans perte (vérifié dans `db:check`).
-- [ ] CRUD groupes complet (créer / renommer / icône / réordonner / supprimer) ; suppression d'un groupe → ses sections passent « sans groupe » et restent intactes.
-- [ ] Affectation d'une section à un groupe depuis le SectionForm (création et édition) ; « Sans groupe » par défaut.
-- [ ] Aujourd'hui : sans groupes = identique à la v1 ; avec groupes = en-têtes + sections groupées dans l'ordre.
-- [ ] Roundtrip JSON avec groupes (merge + replace) ; import d'un backup v1 OK ; backup v2 sur app v2 OK.
-- [ ] `db:check` + `export:check` étendus et au vert ; `render:check` couvre une vue Aujourd'hui groupée.
+- [x] Migration v1 → v2 : une base existante (v1, avec données) monte sans perte (`db:check` §7 — base v1 créée à la main, montée par `ComptonsDB` v2).
+- [x] CRUD groupes complet (créer / renommer / icône / réordonner / supprimer) ; suppression d'un groupe → ses sections passent « sans groupe » et restent intactes (`db:check` §8).
+- [x] Affectation d'une section à un groupe depuis le SectionForm (création et édition) ; « Sans groupe » par défaut.
+- [x] Aujourd'hui : sans groupes = identique à la v1 ; avec groupes = en-têtes + sections groupées dans l'ordre (`render:check` §5).
+- [x] Roundtrip JSON avec groupes (merge + replace) ; import d'un backup v1 OK ; backup v2 sur app v2 OK (`db:check` §9 + `export:check` §6).
+- [x] `db:check` (54 checks) + `export:check` étendus et au vert ; `render:check` (24 checks) couvre une vue Aujourd'hui groupée.
 
 ## 7. Décisions de conception / notes (à respecter)
 
@@ -377,10 +377,10 @@ L'utilisateur a testé la v1 complète en conditions réelles (VS Code local). R
 ## 10. Statut
 
 - **M1 → M11 ✅ TOUS VALIDÉS (v1 complète)** — testée en conditions réelles par l'utilisateur (revue v1, section 6) : design et UX d'ajout validés ; 1 bug critique + 2 besoins identifiés.
-- **M12 (v1.1) 📝 PLANIFIÉ — en attente d'implémentation** par l'agent « code », dans l'ordre :
-  - **M12-A** 🔴 fix écran noir (bug hooks) + ErrorBoundary + `render:check` + lint obligatoire à chaque étape
-  - **M12-B** période « Tout temps » (stats all time, heatmap adaptative plafonnée à 156 semaines)
-  - **M12-C** groupes de sections (table `groups`, Dexie v2, UI, export/import v2)
+- **M12 (v1.1) ✅ TOUS VALIDÉS** — livrés dans l'ordre A → B → C, chaque sous-étape testée + commitée avant la suivante :
+  - **M12-A** ✅ fix écran noir (bug hooks) + ErrorBoundary + `render:check` (preuve anti-régression démontrée) + lint obligatoire à chaque étape
+  - **M12-B** ✅ période « Tout temps » (stats all time, heatmap adaptative plafonnée à 156 semaines)
+  - **M12-C** ✅ groupes de sections (table `groups`, Dexie v2 no-op, UI, export/import v2)
 - **Post-v1.1 (facultatif, non bloquant)** :
   - `fr.sectionForm.deleteConfirm` utilise la notation parenthésée « N entrée(s) seront définitivement supprimée(s) » → en faire un vrai pluriel fonction de n (cohérence avec `activeCount`, `streakValue`, `loadMoreCount`).
   - Stats / vue de niveau « groupe » (candidat v1.2, à confirmer avec l'utilisateur).

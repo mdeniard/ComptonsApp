@@ -7,15 +7,16 @@ PWA de comptage **flexible** : suivez n'importe quoi (tractions, gainage, calori
 - 🇫🇷 **Interface 100 % en français**
 - 🌗 **Thème clair / sombre** (suit le système)
 
-> **v1 complète** — plan de développement M1 → M11 validé (voir [PLAN.md](./PLAN.md)).
+> **v1.1** — plan de développement M1 → M12 validé (voir [PLAN.md](./PLAN.md)).
 
 ## Fonctionnalités
 
 - **Sections typées libre-service** : compteur (tractions…), durée (gainage…), quantité (eau, calories…) — chacune avec son unité, son icône, sa couleur
 - **Ajout d'entrées** : valeur + horaire + note optionnelle ; valeurs rapides (+5 / +10 / +20) sur la vue « Aujourd'hui »
 - **Stopwatch global** pour les sections durée : start / pause / stop, survit aux changements d'écran et aux bascules d'app, enregistre les secondes exactes
-- **Heatmap type GitHub** par section : périodes mois / trimestre / année, repère « objectif du jour atteint »
-- **Statistiques** sur la période visible : total, moyenne par jour actif, meilleur jour (record), série en cours
+- **Heatmap type GitHub** par section : périodes mois / trimestre / année / **tout temps** (fenêtre adaptée à la 1ʳᵉ entrée, plafonnée à 3 ans), repère « objectif du jour atteint »
+- **Statistiques** sur la période visible : total, moyenne par jour actif, meilleur jour (record), série en cours — en « tout temps », l'historique **complet** de la section
+- **Groupes de sections** (regroupement visuel) : organiser « Aujourd'hui » en en-têtes (sport, alimentation…), attribuable depuis la fiche section
 - **Objectifs** jour / semaine / mois par section, avec jauges de progression
 - **Historique** paginé groupé par jour, édition / suppression
 - **Export / import** : backup JSON complet (fusion ou remplacement) + export CSV (convention Excel française)
@@ -53,11 +54,12 @@ npm run icons      # régénère les icônes PWA (scripts/generate-icons.mjs)
 Chaque module porteur a ses tests automatisés (Node, sans framework) :
 
 ```bash
-npm run db:check        # couche données Dexie (34 checks)
-npm run heatmap:check   # heatmap : intensités, périodes, objectif du jour
-npm run aggregate:check # stats : total, moyenne, record, série
-npm run export:check    # export / import JSON + CSV (évasions, validation)
+npm run db:check        # couche données Dexie (54 checks : CRUD, cascade, migration v1→v2, groupes)
+npm run heatmap:check   # heatmap : intensités, périodes (dont « tout temps »), objectif du jour
+npm run aggregate:check # stats : total, moyenne, record, série (dont all time)
+npm run export:check    # export / import JSON v2 (groupes) + CSV (évasions, validation, compat v1)
 npm run stopwatch:check # chronomètre : pause, reprise, horloge qui recule
+npm run render:check    # rendu React réel (happy-dom) : navigation, heatmap, groupes, ErrorBoundary
 npm run offline:check   # intégrité du précache (à lancer après npm run build)
 ```
 
@@ -66,8 +68,8 @@ npm run offline:check   # intégrité du précache (à lancer après npm run bui
 ## Données et vie privée
 
 - Les données sont stockées **uniquement** dans l'**IndexedDB** de l'appareil — pas de serveur, pas de compte, pas d'analytics.
-- **Sauvegarde** : export **JSON** (backup complet : sections + entrées) et export **CSV** (entrées, convention Excel FR) dans Paramètres → Données.
-- **Import** : backup JSON avec validation stricte, mode **fusion** (upsert) ou **remplacement**.
+- **Sauvegarde** : export **JSON** (backup complet : groupes + sections + entrées, format v2) et export **CSV** (entrées, convention Excel FR) dans Paramètres → Données.
+- **Import** : backup JSON avec validation stricte, mode **fusion** (upsert) ou **remplacement** ; les backups v1 (sans groupes) restent importables.
 - Chaque appareil / navigateur a « sa » base : pour migrer, exporter un backup sur l'ancien appareil, l'importer sur le nouveau.
 
 ## Déploiement (Netlify)
