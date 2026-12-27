@@ -35,6 +35,8 @@ export const fr = {
     month: 'Mois',
     quarter: 'Trimestre',
     year: 'Année',
+    /** M12-B : stats all time, heatmap adaptative (plafonnée à 3 ans). */
+    all: 'Tout temps',
   },
 
   heatmap: {

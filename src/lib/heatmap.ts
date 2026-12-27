@@ -6,10 +6,18 @@
  * - **repère distinct** pour « objectif du jour atteint »
  * - agréger uniquement sur la période visible (pas tout l'historique)
  */
+import { parseISO } from 'date-fns'
 import { addDaysDate, beginOfDay, startOfWeekMonday, toLocalISODate } from './dates'
 
-/** Période affichée (commutateur Mois / Trimestre / Année). */
-export type Period = 'month' | 'quarter' | 'year'
+/** Période affichée (commutateur Mois / Trimestre / Année / Tout temps). */
+export type Period = 'month' | 'quarter' | 'year' | 'all'
+
+/**
+ * Plafond de la fenêtre heatmap « Tout temps » (M12-B) : 156 semaines
+ * (3 ans). Les **stats** restent 100 % all time ; seul l'affichage heatmap
+ * est borné (grille ≤ ~157 colonnes, perf garantie). *(Validé, revue v1.)*
+ */
+export const MAX_ALL_WEEKS = 156
 
 /** Un jour de la heatmap (un carré). */
 export interface HeatmapDay {
@@ -53,16 +61,47 @@ export function heatmapRange(period: Period, ref: Date = new Date()): HeatmapRan
 }
 
 /**
+ * Fenêtre de la période « Tout temps » (M12-B) : **1ʳᵉ entrée de la section**
+ * (plafonnée à `MAX_ALL_WEEKS` semaines avant aujourd'hui) → aujourd'hui.
+ * Aucune entrée → se comporte comme `'year'` (1er janvier → aujourd'hui).
+ *
+ * `firstEntryDate` ('YYYY-MM-DD') est connue **sans requête DB** : c'est le
+ * dernier élément du tableau `entries` déjà chargé en mémoire dans
+ * SectionDetailView (trié décroissant).
+ *
+ * Alignement lundi/dimanche et fin de fenêtre identiques aux autres périodes.
+ */
+export function heatmapRangeAll(
+  firstEntryDate: string | null,
+  ref: Date = new Date(),
+): HeatmapRange {
+  if (firstEntryDate == null) return heatmapRange('year', ref)
+  const today = beginOfDay(ref)
+  const floor = addDaysDate(today, -MAX_ALL_WEEKS * 7) // plafond : 3 ans
+  const first = beginOfDay(parseISO(firstEntryDate))
+  const capped = first < floor ? floor : first
+  const start = startOfWeekMonday(capped)
+  const end = addDaysDate(startOfWeekMonday(today), 6)
+  return { start, end, startISO: toLocalISODate(start) }
+}
+
+/**
  * Construit la liste des jours de la grille (chaque jour = un carré)
  * à partir des totaux journaliers déjà agrégés.
+ *
+ * En période `'all'`, la fenêtre est bornée par la 1ʳᵉ entrée de la section
+ * (`firstEntryDate`, cf. `heatmapRangeAll`) — les totaux transmis peuvent
+ * couvrir l'historique complet (stats all time) sans que la grille déborde.
  */
 export function buildHeatmapDays(
   totalsByDate: Map<string, number>,
   goalDaily: number | undefined,
   period: Period,
   ref: Date = new Date(),
+  firstEntryDate: string | null = null,
 ): HeatmapDay[] {
-  const { start, end } = heatmapRange(period, ref)
+  const { start, end } =
+    period === 'all' ? heatmapRangeAll(firstEntryDate, ref) : heatmapRange(period, ref)
   const todayISO = toLocalISODate(ref)
   const days: HeatmapDay[] = []
   for (let d = start; d <= end; d = addDaysDate(d, 1)) {

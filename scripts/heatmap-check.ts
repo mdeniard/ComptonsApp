@@ -6,10 +6,12 @@
  */
 import {
   heatmapRange,
+  heatmapRangeAll,
   buildHeatmapDays,
   intensityLevels,
   levelColor,
   goalMarkerColor,
+  MAX_ALL_WEEKS,
 } from '../src/lib/heatmap.ts'
 import { dayOfWeekMondayBased, toLocalISODate } from '../src/lib/dates.ts'
 
@@ -76,6 +78,53 @@ check('objectif non atteint', d2.find((d) => d.date === dayC)?.goalReached === f
 check('niveau 0 = gris', levelColor(0, '#10b981') === '#e5e7eb')
 check('niveau 4 = base', levelColor(4, '#10b981') === '#10b981')
 check('repère = base assombrie', goalMarkerColor('#10b981').startsWith('#'))
+
+/* ------------------------------------------------------------------ */
+// 5. Période « Tout temps » (M12-B) : fenêtre bornée par la 1ʳᵉ entrée,
+//    plafonnée à MAX_ALL_WEEKS (156 semaines) ; fallback 'year' si vide.
+{
+  const { shiftDate, todayISO } = await import('../src/lib/dates.ts')
+  const today = todayISO()
+
+  // a) Aucune entrée → identique à « Année »
+  const empty = heatmapRangeAll(null)
+  const yr = heatmapRange('year')
+  check(
+    'all (aucune entrée) = année : mêmes bornes',
+    toLocalISODate(empty.start) === toLocalISODate(yr.start) &&
+      toLocalISODate(empty.end) === toLocalISODate(yr.end),
+  )
+
+  // b) 1ʳᵉ entrée récente (2 semaines) → fenêtre compacte, sans 3 ans de vide
+  const recent = shiftDate(today, -14)
+  const r14 = heatmapRangeAll(recent)
+  const span14 = Math.round((r14.end.getTime() - r14.start.getTime()) / 86400000)
+  check('all (1ʳᵉ entrée il y a 2 sem.) : alignée lundi', dayOfWeekMondayBased(r14.start) === 0)
+  check('all (1ʳᵉ entrée il y a 2 sem.) : fin = dimanche de la semaine en cours', dayOfWeekMondayBased(r14.end) === 6)
+  check('all (1ʳᵉ entrée il y a 2 sem.) : fenêtre ≤ 3 semaines', span14 >= 7 && span14 <= 3 * 7)
+
+  // c) 1ʳᵉ entrée > 3 ans → plafonnée à MAX_ALL_WEEKS semaines
+  const ancient = shiftDate(today, -(MAX_ALL_WEEKS + 10) * 7)
+  const rAncient = heatmapRangeAll(ancient)
+  const floor = new Date()
+  floor.setDate(floor.getDate() - MAX_ALL_WEEKS * 7)
+  const floorStart = new Date(floor)
+  floorStart.setHours(0, 0, 0, 0)
+  const spanAncient = Math.round((rAncient.end.getTime() - rAncient.start.getTime()) / 86400000)
+  check('all (1ʳᵉ entrée > 3 ans) : plafonnée (≤ 157 semaines, alignement lundi)', spanAncient <= (MAX_ALL_WEEKS + 1) * 7)
+  check(
+    'all (1ʳᵉ entrée > 3 ans) : début ≈ le plafond (≤ 1 semaine de marge)',
+    rAncient.start.getTime() >= floorStart.getTime() - 7 * 86400000,
+  )
+
+  // d) Grille « all » : multiple de 7, ≤ ~157 colonnes, valeurs intègres
+  const longTotals = new Map<string, number>()
+  for (let i = 0; i < 400 * 7; i += 7) longTotals.set(shiftDate(today, -i), 10) // 400 sem.
+  const grid = buildHeatmapDays(longTotals, 5, 'all', new Date(), ancient)
+  check('all : grille multiple de 7', grid.length % 7 === 0)
+  check('all : grille plafonnée (≤ 157 colonnes)', grid.length <= (MAX_ALL_WEEKS + 1) * 7)
+  check('all : les totaux hors fenêtre ne cassent pas la grille', grid.every((d) => d.total >= 0))
+}
 
 console.log(fail === 0 ? '\u2705 heatmap: OK' : '\u274c ' + fail + ' \u00e9chec(s)')
 process.exit(fail === 0 ? 0 : 1)

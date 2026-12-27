@@ -51,16 +51,22 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
     return db.entries.where('sectionId').equals(sectionId).reverse().toArray()
   }, [sectionId])
 
-  // Totaux journaliers sur la période visible uniquement (PLAN.md §7 « Performance »)
+  // Totaux journaliers (PLAN.md §7 « Performance ») :
+  // - mois / trimestre / année → période visible uniquement (requête DB, indexée) ;
+  // - « Tout temps » (M12-B) → historique **complet** agrégé en mémoire depuis
+  //   les `entries` déjà chargées pour l'historique (zéro requête DB en plus).
   const totalsByDate = useLiveQuery(async () => {
-    const { startISO } = heatmapRange(period)
-    const entries = await entriesForSectionRange(sectionId, startISO, today)
+    const source =
+      period === 'all'
+        ? entries
+        : await entriesForSectionRange(sectionId, heatmapRange(period).startISO, today)
+    if (source === undefined) return undefined
     const map = new Map<string, number>()
-    for (const e of entries) {
+    for (const e of source) {
       map.set(e.date, (map.get(e.date) ?? 0) + e.value)
     }
     return map
-  }, [sectionId, period, today])
+  }, [sectionId, period, today, entries])
 
   const loading =
     section === undefined || totalsByDate === undefined || entries === undefined
@@ -86,7 +92,10 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
     )
   }
 
-  const days = buildHeatmapDays(totalsByDate, section.goalDaily, period)
+  // M12-B — 1ʳᵉ entrée de la section, **sans requête DB** : dernier élément
+  // du tableau `entries` (trié décroissant). null = aucune entrée.
+  const firstEntryDate = entries.length > 0 ? entries[entries.length - 1].date : null
+  const days = buildHeatmapDays(totalsByDate, section.goalDaily, period, new Date(), firstEntryDate)
   const periodTotal = days.reduce((t, d) => (d.inFuture ? t : t + d.total), 0)
   const selectedDay = selectedDate ? days.find((d) => d.date === selectedDate) : undefined
 
@@ -281,7 +290,8 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
 /* ------------------------------------------------------------------ */
 
 function PeriodSwitch({ period, onChange }: { period: Period; onChange: (p: Period) => void }) {
-  const options: Period[] = ['month', 'quarter', 'year']
+  // M12-B : 4ᵉ période « Tout temps » (stats all time, heatmap adaptative).
+  const options: Period[] = ['month', 'quarter', 'year', 'all']
   return (
     <div
       className="flex shrink-0 rounded-xl bg-neutral-100 p-0.5 dark:bg-neutral-800"

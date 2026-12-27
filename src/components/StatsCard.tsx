@@ -2,6 +2,7 @@ import { parseISO } from 'date-fns'
 import { fr } from '../i18n/fr'
 import type { SectionStats } from '../lib/aggregate'
 import { formatSectionValue } from '../lib/format'
+import type { Period } from '../lib/heatmap'
 import type { Section } from '../types'
 
 const recordDateFormat = new Intl.DateTimeFormat('fr-FR', {
@@ -16,7 +17,7 @@ interface StatsCardProps {
   /** Série en cours (jours consécutifs avec au moins une entrée). */
   streak: number
   /** Période visible (identique à celle de la heatmap). */
-  period: 'month' | 'quarter' | 'year'
+  period: Period
 }
 
 /**

@@ -83,5 +83,35 @@ const d4 = shiftDate(today, -4)
   check('sumBetween: toute la période = total', sumBetween(m, d4, today) === 15)
 }
 
+// 4. « Tout temps » (M12-B) : stats all time = agrégat en mémoire de
+//    l'historique COMPLET (comme SectionDetailView en mode 'all' : la même
+//    boucle Map qu'un useLiveQuery applique au tableau entries chargé).
+{
+  // Simule un historique de 400 semaines (≈ 3 ans et 4 mois > plafond heatmap)
+  const entries: { date: string; value: number }[] = []
+  let total = 0
+  let activeDays = 0
+  let record = { value: 0, date: '' }
+  for (let i = 400 * 7; i >= 0; i -= 7) {
+    // un jour actif par semaine, valeurs 1..10 (positives, comme de vraies entrées)
+    const value = (i / 7) % 10 + 1
+    const date = shiftDate(today, -i)
+    entries.push({ date, value })
+    total += value
+    activeDays++
+    if (value > record.value) record = { value, date } // 1er max rencontré (plus ancien)
+  }
+  // même boucle que la vue (agrégat en mémoire, zéro requête DB)
+  const totalsByDate = new Map<string, number>()
+  for (const e of entries) totalsByDate.set(e.date, (totalsByDate.get(e.date) ?? 0) + e.value)
+  const s = computeStats(totalsByDate)
+  check('all time: total = somme de l’historique complet', s.total === total)
+  check('all time: jours actifs = nombre de jours semés', s.activeDays === activeDays)
+  check('all time: moyenne = total / jours actifs', s.average != null && Math.abs(s.average - total / activeDays) < 1e-9)
+  check('all time: record = 1er jour max rencontré (comportement > strict)', s.record?.value === record.value && s.record?.date === record.date)
+  // la série reste all time (propriété de l'historique, pas de la fenêtre)
+  check('all time: streak = 1 (un jour actif/semaine, pas de continuité)', computeStreak(new Set(entries.map((e) => e.date)), today) === 1)
+}
+
 console.log(fail === 0 ? '✅ aggregate: OK' : '❌ ' + fail + ' échec(s)')
 process.exit(fail === 0 ? 0 : 1)

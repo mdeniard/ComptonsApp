@@ -124,7 +124,27 @@ async function main(): Promise<void> {
   check('détail : bouton « Retour » présent', !!document.querySelector('main button[aria-label="Retour"]'))
 
   /* ---------------------------------------------------------------- */
-  console.log('\n3. « Retour » → retour à Aujourd’hui')
+  console.log('\n3. Bascule de période : Mois → Tout temps (M12-B)')
+  const tabByName = (name: string) =>
+    Array.from(document.querySelectorAll('main button[role="tab"]')).find(
+      (b) => (b.textContent ?? '').trim() === name,
+    )
+  const allTab = tabByName('Tout temps')
+  check('détail : onglet « Tout temps » présent', allTab !== undefined)
+  click(allTab ?? null)
+  const allShown = await waitFor(() => {
+    const spans = Array.from(document.querySelectorAll('main span'))
+    return spans.some((s) => (s.textContent ?? '').trim() === 'Tout temps')
+  })
+  check('« Tout temps » : libellé de période affiché', allShown)
+  check('« Tout temps » : heatmap rendue', !!document.querySelector('main [role="grid"]'))
+  const cellCount = document.querySelectorAll('main [role="grid"] [role="gridcell"]').length
+  check('« Tout temps » : grille plafonnée (≤ 157 semaines × 7)', cellCount <= 157 * 7 && cellCount > 0)
+  // retour à « Mois » pour la suite du scénario
+  click(tabByName('Mois') ?? null)
+
+  /* ---------------------------------------------------------------- */
+  console.log('\n4. « Retour » → retour à Aujourd’hui')
   click(document.querySelector('main button[aria-label="Retour"]'))
   const backHome = await waitFor(() => {
     const h1 = document.querySelector('main h1')
@@ -133,7 +153,7 @@ async function main(): Promise<void> {
   check('retour à la vue « Aujourd’hui »', backHome)
 
   /* ---------------------------------------------------------------- */
-  console.log('\n4. ErrorBoundary : erreur forcée → écran FR → « Réessayer »')
+  console.log('\n5. ErrorBoundary : erreur forcée → écran FR → « Réessayer »')
   let shouldThrow = true
   function Flaky() {
     if (shouldThrow) throw new Error('boom (test M12-A)')
