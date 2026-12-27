@@ -49,6 +49,10 @@ export const fr = {
     total: 'Total',
     selectedDay: 'Jour sélectionné',
     noValue: 'Aucune valeur',
+    /** M14 : grille hebdomadaire (périodes « Année » / « Tout temps »). */
+    weekOf: 'Semaine du',
+    selectedWeek: 'Semaine sélectionnée',
+    weekGoalLegend: '≥ 1 jour objectif atteint',
   },
 
   /** M13-D : courbe de progression (alternative à la heatmap). */

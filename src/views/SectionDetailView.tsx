@@ -17,6 +17,7 @@ import { nowHHmm, startOfWeekMonday, toLocalISODate } from '../lib/dates'
 import { goalOnDate } from '../lib/goals'
 import {
   buildHeatmapDays,
+  buildWeekGrid,
   goalMarkerColor,
   heatmapRange,
   levelColor,
@@ -40,6 +41,10 @@ const selectedDayFormat = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',
 })
 
+// M14 : grille hebdomadaire — « Semaine du 5 janvier » + jours de la semaine.
+const weekStartFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' })
+const weekDayFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
+
 /**
  * Détail d'une section — vue « push » (PLAN.md §5, M5).
  * Heatmap type GitHub + commutateur de période + légende, stats (M8),
@@ -51,6 +56,8 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   const stopwatchRunning = useStore((s) => s.stopwatch?.sectionId === sectionId)
   const [period, setPeriod] = useState<Period>('year')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  // M14 : semaine sélectionnée (mode Année / Tout temps) — lundi ISO.
+  const [selectedWeek, setSelectedWeek] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [stopwatchOpen, setStopwatchOpen] = useState(false)
   // M13-A : historique replié par défaut à chaque ouverture de la vue
@@ -142,6 +149,22 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
     now,
     firstEntryDate,
   )
+  // M14 : grille **hebdomadaire** pour « Année » / « Tout temps » (1 case =
+  // 1 semaine) ; « Mois » = grille quotidienne M13-B (inchangée). Mêmes
+  // fenêtre et resolveur d'objectif que la quotidienne.
+  const weekGrid =
+    period === 'month'
+      ? null
+      : buildWeekGrid(
+          totalsByDate,
+          (iso) => goalOnDate(goalHistory, iso, section.goalDaily),
+          period,
+          now,
+          firstEntryDate,
+        )
+  const selectedWeekCell = selectedWeek
+    ? weekGrid?.blocks.flatMap((b) => b.weeks).find((w) => w.weekStart === selectedWeek)
+    : undefined
   const periodTotal = days.reduce((t, d) => (d.inFuture ? t : t + d.total), 0)
   const selectedDay = selectedDate ? days.find((d) => d.date === selectedDate) : undefined
 
@@ -205,6 +228,7 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
             onChange={(p) => {
               setPeriod(p)
               setSelectedDate(null)
+              setSelectedWeek(null)
             }}
           />
         </div>
@@ -231,12 +255,15 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
           <>
             <Heatmap
               days={days}
+              weekGrid={weekGrid}
               section={section}
               selectedDate={selectedDate}
+              selectedWeek={selectedWeek}
               onSelect={setSelectedDate}
+              onSelectWeek={setSelectedWeek}
             />
 
-            <Legend color={section.color} />
+            <Legend color={section.color} weekly={weekGrid != null} />
 
             {/* Jour sélectionné (tap sur un carré) — revue M5 n°2 : libellé affiché */}
             {selectedDay && (
@@ -258,6 +285,47 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
                     </span>
                   )}
                 </p>
+              </div>
+            )}
+
+            {/* M14 : semaine sélectionnée (tap sur une case — Année / Tout temps) */}
+            {selectedWeekCell && (
+              <div className="week-selection mt-3 rounded-xl bg-neutral-50 px-3 py-2 dark:bg-neutral-800/60">
+                <p className="text-[10px] font-medium uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+                  {fr.heatmap.selectedWeek}
+                </p>
+                <p className="text-sm text-neutral-700 dark:text-neutral-200">
+                  <span className="font-medium">
+                    {fr.heatmap.weekOf}{' '}
+                    {weekStartFormat.format(new Date(selectedWeekCell.weekStart + 'T00:00:00'))}
+                  </span>
+                  {' — '}
+                  {selectedWeekCell.total > 0
+                    ? formatSectionValue(section.type, selectedWeekCell.total, section.unit)
+                    : fr.heatmap.noValue}
+                </p>
+                <ul className="mt-1.5 space-y-0.5">
+                  {selectedWeekCell.days.map((d) => (
+                    <li
+                      key={d.date}
+                      className="flex items-baseline justify-between gap-2 text-xs text-neutral-600 dark:text-neutral-300"
+                    >
+                      <span className="capitalize">
+                        {weekDayFormat.format(new Date(d.date + 'T00:00:00'))}
+                      </span>
+                      <span className="whitespace-nowrap">
+                        {d.total > 0
+                          ? formatSectionValue(section.type, d.total, section.unit)
+                          : '—'}
+                        {d.goalReached && (
+                          <span className="ml-1 font-medium text-accent-dark dark:text-accent">
+                            ✓
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </>
@@ -437,7 +505,7 @@ function ChartSwitch({ value, onChange }: { value: ChartType; onChange: (t: Char
   )
 }
 
-function Legend({ color }: { color?: string }) {
+function Legend({ color, weekly }: { color?: string; weekly?: boolean }) {
   const base = color ?? '#10b981'
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-neutral-400 dark:text-neutral-500">
@@ -464,7 +532,7 @@ function Legend({ color }: { color?: string }) {
             boxShadow: `inset 0 0 0 1.5px ${goalMarkerColor(base)}`,
           }}
         />
-        {fr.heatmap.goalLegend}
+        {weekly ? fr.heatmap.weekGoalLegend : fr.heatmap.goalLegend}
       </span>
     </div>
   )

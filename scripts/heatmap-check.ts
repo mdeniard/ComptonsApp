@@ -8,10 +8,13 @@ import {
   heatmapRange,
   heatmapRangeAll,
   buildHeatmapDays,
+  buildWeekGrid,
   intensityLevels,
   levelColor,
+  weekIntensityLevels,
   goalMarkerColor,
   MAX_ALL_WEEKS,
+  type WeekGrid,
 } from '../src/lib/heatmap.ts'
 import { dayOfWeekMondayBased, toLocalISODate } from '../src/lib/dates.ts'
 
@@ -152,5 +155,129 @@ check('repère = base assombrie', goalMarkerColor('#10b981').startsWith('#'))
   check('nombre : 19 < 20 → non atteint (rétro-compatibilité)', dNum.find((d) => d.date === today)?.goalReached === false)
 }
 
-console.log(fail === 0 ? '\u2705 heatmap: OK' : '\u274c ' + fail + ' \u00e9chec(s)')
+/* ------------------------------------------------------------------ */
+// 7. M14 : grille hebdomadaire (Année / Tout temps) — buildWeekGrid +
+//    weekIntensityLevels. Dates de référence fixes (déterministe).
+{
+  const allWeeks = (g: WeekGrid) => g.blocks.flatMap((b) => b.weeks)
+  const findWeek = (g: WeekGrid, ws: string) => allWeeks(g).find((w) => w.weekStart === ws)
+  const levelOf = (g: WeekGrid, ws: string) => {
+    const i = allWeeks(g).findIndex((w) => w.weekStart === ws)
+    return weekIntensityLevels(g)[i]
+  }
+
+  // a) Année complète (2024, ref = 31 déc. 2024) : 2024 = année à 53
+  //    semaines (1er janv. ET 30 déc. sont des lundis).
+  const y2024 = buildWeekGrid(new Map(), () => undefined, 'year', new Date(2024, 11, 31))
+  check('M14 année (2024) : 53 semaines (année à 53 sem.)', allWeeks(y2024).length === 53)
+  check('M14 année (2024) : 1 bloc (2024)', y2024.blocks.length === 1 && y2024.blocks[0].year === 2024)
+  check('M14 année (2024) : 12 lignes de mois', new Set(allWeeks(y2024).map((w) => w.month)).size === 12)
+  check(
+    'M14 année (2024) : ≤ 5 semaines par mois (une colonne de plus jamais sur 2 mois)',
+    allWeeks(y2024).every((w) => w.weekIndexInMonth < 5) &&
+      allWeeks(y2024).some((w) => w.weekIndexInMonth === 4),
+  )
+  check('M14 année (2024) : 1ʳᵉ semaine = lundi 1er janv. 2024', allWeeks(y2024)[0].weekStart === '2024-01-01')
+
+  // b) Début d'année : la semaine contenant le 1er janvier (lundi du déc.
+  //    précédent) est rangée sur la ligne Janvier du bloc de l'année ref.
+  const y2026 = buildWeekGrid(new Map(), () => undefined, 'year', new Date(2026, 0, 15))
+  check('M14 année (2026) : 3 semaines (29 déc. 2025, 5 janv., 12 janv.)', allWeeks(y2026).length === 3)
+  check('M14 année (2026) : bloc = 2026 (pas 2025)', y2026.blocks.length === 1 && y2026.blocks[0].year === 2026)
+  check('M14 année (2026) : semaine du lun. 29 déc. 2025 → ligne Janvier', findWeek(y2026, '2025-12-29')?.month === 0)
+  check('M14 année (2026) : semaines de Janvier rangées col. 2 et 3', findWeek(y2026, '2026-01-05')?.weekIndexInMonth === 1 && findWeek(y2026, '2026-01-12')?.weekIndexInMonth === 2)
+
+  // c) « Mois » non supporté (mode quotidien — buildHeatmapDays).
+  let monthThrows = false
+  try {
+    buildWeekGrid(new Map(), () => undefined, 'month')
+  } catch {
+    monthThrows = true
+  }
+  check('M14 mois : buildWeekGrid lève (mode quotidien)', monthThrows)
+
+  // d) Début en milieu d'année : semaines vides = niveau 0, pas d'erreur.
+  const midYear = buildWeekGrid(
+    new Map<string, number>([
+      ['2024-06-17', 42],
+    ]),
+    () => undefined,
+    'year',
+    new Date(2024, 6, 1),
+  )
+  check('M14 milieu d\u2019année : semaine vide (1er janv. 2024) = niveau 0', levelOf(midYear, '2024-01-01') === 0)
+  check('M14 milieu d\u2019année : semaine avec entrées (17 juin) = niveau max 4', levelOf(midYear, '2024-06-17') === 4)
+  check(
+    'M14 semaine : 7 jours (lun → dim), total = somme des jours',
+    (() => {
+      const w = findWeek(midYear, '2024-06-17')!
+      return (
+        w.days.length === 7 &&
+        w.days[0].date === '2024-06-17' &&
+        w.days[6].date === '2024-06-23' &&
+        w.total === w.days.reduce((t, d) => t + d.total, 0)
+      )
+    })(),
+  )
+
+  // e) Changement d'objectif en milieu de semaine : anneau **par jour**,
+  //    objectif de l'époque (M13-C). Époques : 10 (→ 4 mars), effacé
+  //    (5 → 10 mars), 20 (≥ 11 mars).
+  const goalResolver = (iso: string) => (iso < '2024-03-05' ? 10 : iso < '2024-03-11' ? undefined : 20)
+  const goalWeeks = buildWeekGrid(
+    new Map<string, number>([
+      ['2024-03-04', 15], // lun. : époque 10 → 15 ≥ 10 ✓
+      ['2024-03-11', 15], // lun. : époque 20 → 15 < 20 ✗ (aurait atteint l'ancien 10)
+      ['2024-03-14', 25], // jeu. : époque 20 → 25 ≥ 20 ✓
+    ]),
+    goalResolver,
+    'year',
+    new Date(2024, 2, 25),
+  )
+  check('M14 objectif : sem. 1 (époque 10 puis effacée) = 1 jour atteint', findWeek(goalWeeks, '2024-03-04')?.goalDayCount === 1)
+  check('M14 objectif : sem. 2 (effacée puis 20) = 1 jour atteint (objectif de l\u2019époque)', findWeek(goalWeeks, '2024-03-11')?.goalDayCount === 1)
+  check('M14 objectif : semaine sans jour atteint = 0 (pas d\u2019anneau)', findWeek(goalWeeks, '2024-03-18')?.goalDayCount === 0)
+
+  // f) « Tout temps » multi-années : blocs empilés, année courante
+  //    complète jusqu'à la semaine en cours (aucune semaine future).
+  const all2 = buildWeekGrid(new Map(), () => undefined, 'all', new Date(2026, 11, 15), '2025-01-06')
+  check('M14 all : 2 blocs (2025, 2026) croissants', all2.blocks.length === 2 && all2.blocks[0].year === 2025 && all2.blocks[1].year === 2026)
+  check('M14 all : 102 semaines (52 en 2025 + 50 en 2026)', allWeeks(all2).length === 102)
+  check(
+    'M14 all : bloc 2025 démarre au lun. 6 janv. 2025 (ligne Janvier)',
+    all2.blocks[0].weeks[0].weekStart === '2025-01-06' && all2.blocks[0].weeks[0].month === 0,
+  )
+  check('M14 all : aucune semaine future (dernière = lun. 14 déc. 2026)', allWeeks(all2)[allWeeks(all2).length - 1]?.weekStart === '2026-12-14')
+
+  // g) « Tout temps » plafonné (1ʳᵉ entrée > 3 ans) : ≤ 157 semaines.
+  const allCapped = buildWeekGrid(new Map(), () => undefined, 'all', new Date(2026, 11, 15), '2010-01-01')
+  check('M14 all : plafonné à 3 ans (≤ 157 semaines)', allWeeks(allCapped).length <= MAX_ALL_WEEKS + 1)
+  check('M14 all : plafonné → plusieurs blocs annuels', allCapped.blocks.length >= 2)
+
+  // h) « Tout temps » sans entrées = « Année » (fenêtre identique) ; le
+  //    blocage par année peut splitter la semaine de frontière (2025 : 1
+  //    semaine + 2026) — le nombre de semaines reste identique.
+  const allEmpty = buildWeekGrid(new Map(), () => undefined, 'all', new Date(2026, 11, 15))
+  const yearSame = buildWeekGrid(new Map(), () => undefined, 'year', new Date(2026, 11, 15))
+  check(
+    'M14 all (aucune entrée) = année : même nombre de semaines',
+    allWeeks(allEmpty).length === allWeeks(yearSame).length && allWeeks(yearSame).length > 0,
+  )
+
+  // i) Intensité semaine : max → 4, max/2 → 2, vide → 0.
+  const lvGrid = buildWeekGrid(
+    new Map<string, number>([
+      ['2024-05-06', 100],
+      ['2024-05-13', 50],
+    ]),
+    () => undefined,
+    'year',
+    new Date(2024, 4, 31),
+  )
+  check('M14 niveaux : semaine max → 4', levelOf(lvGrid, '2024-05-06') === 4)
+  check('M14 niveaux : max/2 → 2', levelOf(lvGrid, '2024-05-13') === 2)
+  check('M14 niveaux : semaine vide → 0', levelOf(lvGrid, '2024-05-20') === 0)
+}
+
+console.log(fail === 0 ? '✅ heatmap: OK' : '❌ ' + fail + ' échec(s)')
 process.exit(fail === 0 ? 0 : 1)

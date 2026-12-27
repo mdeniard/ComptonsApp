@@ -136,6 +136,139 @@ export function intensityLevels(days: HeatmapDay[]): number[] {
 }
 
 /* ------------------------------------------------------------------ */
+/* Grille hebdomadaire — M14 (v1.3) : périodes « année » / « tout temps » */
+/* ------------------------------------------------------------------ */
+
+/** Un jour d'une case semaine (M14) : total + objectif de l'époque (M13-C). */
+export interface WeekDayCell {
+  /** 'YYYY-MM-DD' (date locale). */
+  date: string
+  total: number
+  /** Le jour a atteint l'objectif **en vigueur ce jour-là** (M13-C). */
+  goalReached: boolean
+}
+
+/** Une case de la grille annuelle : 1 semaine (lundi → dimanche). */
+export interface WeekCell {
+  /** 'YYYY-MM-DD' — le lundi de la semaine. */
+  weekStart: string
+  /** 0-11 — ligne de la grille : le mois du lundi de la semaine. En « année », la semaine dont le lundi tombe en décembre de l'année précédente est rangée sur la ligne **Janvier** (convention « year at a glance »). */
+  month: number
+  /** 0-… — colonne de la grille : position de la semaine dans sa ligne (mois). */
+  weekIndexInMonth: number
+  /** Total de la semaine (somme des 7 jours). */
+  total: number
+  /** Nombre de jours de la semaine ayant atteint l'objectif de l'époque (≥ 1 → anneau). */
+  goalDayCount: number
+  /** Les 7 jours de la semaine (lundi → dimanche). */
+  days: WeekDayCell[]
+}
+
+/** Un bloc annuel (« year at a glance ») : 12 lignes Jan→Déc. */
+export interface YearBlock {
+  year: number
+  /** Semaines du bloc, chronologiques. */
+  weeks: WeekCell[]
+}
+
+/** Grille hebdomadaire : 1 bloc (« année ») ou 1 bloc par année croissante (« tout temps »). */
+export interface WeekGrid {
+  blocks: YearBlock[]
+}
+
+/**
+ * Grille **hebdomadaire** de la heatmap (PLAN.md §6-M14) — pure, testable
+ * sans DB ni rendu. Fenêtre identique à la grille quotidienne
+ * (`heatmapRange` / `heatmapRangeAll`), agrégée par semaine :
+ *
+ * - une semaine = lundi → dimanche, **rangée dans le mois de son lundi**
+ *   (colonne = sa position parmi les semaines de ce mois — les colonnes
+ *   sont **par ligne** : un mois qui a une semaine de plus que les autres
+ *   ajoute une colonne **sur sa ligne uniquement**) ;
+ * - « année » : 1 bloc 12 lignes Jan→Déc ; la semaine dont le lundi est en
+ *   décembre de l'année précédente est rangée sur la ligne Janvier ;
+ * - « tout temps » : 1 bloc par année (année du lundi), empilés, plafonnés
+ *   à `MAX_ALL_WEEKS` (fenêtre inchangée) ;
+ * - anneau d'objectif : `goalDayCount` ≥ 1 (objectif **de l'époque**, M13-C).
+ *
+ * @throws si `period === 'month'` (mode quotidien — `buildHeatmapDays`).
+ */
+export function buildWeekGrid(
+  totalsByDate: Map<string, number>,
+  goalOnDay: (dateISO: string) => number | undefined,
+  period: Period,
+  ref: Date = new Date(),
+  firstEntryDate: string | null = null,
+): WeekGrid {
+  if (period === 'month') {
+    throw new Error("buildWeekGrid : période 'month' non supportée (grille quotidienne).")
+  }
+  const { start, end } =
+    period === 'year' ? heatmapRange('year', ref) : heatmapRangeAll(firstEntryDate, ref)
+  const blockYear = period === 'year' ? ref.getFullYear() : null
+
+  const byYear = new Map<number, WeekCell[]>()
+  for (let d = start; d <= end; d = addDaysDate(d, 7)) {
+    const days: WeekDayCell[] = []
+    let total = 0
+    let goalDayCount = 0
+    for (let i = 0; i < 7; i++) {
+      const date = toLocalISODate(addDaysDate(d, i))
+      const dayTotal = totalsByDate.get(date) ?? 0
+      const goal = goalOnDay(date)
+      const goalReached = goal != null && goal > 0 && dayTotal >= goal
+      total += dayTotal
+      if (goalReached) goalDayCount++
+      days.push({ date, total: dayTotal, goalReached })
+    }
+    const mondayYear = d.getFullYear()
+    const year = blockYear ?? mondayYear
+    // « année » : le lundi en décembre de l'année précédente → ligne Janvier.
+    const month = blockYear !== null && mondayYear < blockYear ? 0 : d.getMonth()
+    const week: WeekCell = {
+      weekStart: toLocalISODate(d),
+      month,
+      weekIndexInMonth: 0, // position dans la ligne, remplie ci-dessous
+      total,
+      goalDayCount,
+      days,
+    }
+    const list = byYear.get(year)
+    if (list) list.push(week)
+    else byYear.set(year, [week])
+  }
+
+  const blocks: YearBlock[] = [...byYear.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([year, weeks]) => {
+      const counters = new Map<number, number>()
+      for (const w of weeks) {
+        const c = counters.get(w.month) ?? 0
+        w.weekIndexInMonth = c
+        counters.set(w.month, c + 1)
+      }
+      return { year, weeks }
+    })
+
+  return { blocks }
+}
+
+/**
+ * Niveaux d'intensité **semaine** 0..4 — même règle que la quotidienne
+ * (valeur / max de la période visible), appliquée aux totaux de semaine
+ * sur l'ensemble des semaines de la grille (tous blocs confondus).
+ * Ordre renvoyé = ordre chronologique des semaines (blocs à plat).
+ */
+export function weekIntensityLevels(grid: WeekGrid): number[] {
+  const weeks = grid.blocks.flatMap((b) => b.weeks)
+  const max = weeks.reduce((m, w) => Math.max(m, w.total), 0)
+  return weeks.map((w) => {
+    if (w.total <= 0 || max <= 0) return 0
+    return Math.min(4, 1 + Math.floor((3 * w.total) / max))
+  })
+}
+
+/* ------------------------------------------------------------------ */
 /* Couleurs                                                            */
 /* ------------------------------------------------------------------ */
 

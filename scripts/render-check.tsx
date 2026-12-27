@@ -123,6 +123,18 @@ async function main(): Promise<void> {
   check('détail : bloc « Historique » présent', bodyText().includes('Historique'))
   check('détail : bouton « Retour » présent', !!document.querySelector('main button[aria-label="Retour"]'))
 
+  // M14 : la grille verticale **quotidienne** se rend en période « Mois »
+  // (« Année » / « Tout temps » = grille hebdomadaire — scénario 9).
+  const tabByName = (name: string) =>
+    Array.from(document.querySelectorAll('main button[role="tab"]')).find(
+      (b) => (b.textContent ?? '').trim() === name,
+    )
+  check('détail : onglet « Mois » présent', tabByName('Mois') !== undefined)
+  click(tabByName('Mois') ?? null)
+  await waitFor(
+    () => document.querySelector('main [role="grid"]')?.style.gridTemplateColumns === '30px repeat(7, 14px)',
+  )
+
   // M13-B : heatmap verticale (7 colonnes L→D, 1 ligne/semaine, bas = semaine courante)
   const gridEl = document.querySelector('main [role="grid"]')
   const headerRow = gridEl?.previousElementSibling
@@ -141,11 +153,13 @@ async function main(): Promise<void> {
     'heatmap verticale : aucun conteneur de scroll horizontal',
     !gridEl?.closest('.overflow-x-auto'),
   )
-  // Période « Année » : la 1ʳᵉ semaine tombe toujours en décembre (année
-  // précédente) ; le séparateur « janvier » apparaît 1 ou 2 semaines après.
+  // Le séparateur du mois de la semaine courante est toujours étiqueté
+  // (text en lowercase dans le DOM — la capitale est CSS-only). Robuste
+  // quelle que soit la date d'exécution.
+  const currentMonthLabel = new Intl.DateTimeFormat('fr-FR', { month: 'long' }).format(new Date())
   check(
-    'heatmap verticale : séparateurs de mois (décembre → janvier)',
-    bodyText().includes('décembre') && bodyText().includes('janvier'),
+    'heatmap verticale : séparateurs de mois (mois courant étiqueté)',
+    bodyText().includes(currentMonthLabel),
   )
   const cells = document.querySelectorAll('main [role="grid"] button[role="gridcell"]')
   const todayPrefix = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(
@@ -194,10 +208,6 @@ async function main(): Promise<void> {
 
   /* ---------------------------------------------------------------- */
   console.log('\n3. Bascule de période : Mois → Tout temps (M12-B)')
-  const tabByName = (name: string) =>
-    Array.from(document.querySelectorAll('main button[role="tab"]')).find(
-      (b) => (b.textContent ?? '').trim() === name,
-    )
   const allTab = tabByName('Tout temps')
   check('détail : onglet « Tout temps » présent', allTab !== undefined)
   click(allTab ?? null)
@@ -207,8 +217,10 @@ async function main(): Promise<void> {
   })
   check('« Tout temps » : libellé de période affiché', allShown)
   check('« Tout temps » : heatmap rendue', !!document.querySelector('main [role="grid"]'))
+  // M14 : « Tout temps » = grille **hebdomadaire** (1 case = 1 semaine).
   const cellCount = document.querySelectorAll('main [role="grid"] [role="gridcell"]').length
-  check('« Tout temps » : grille plafonnée (≤ 157 semaines × 7)', cellCount <= 157 * 7 && cellCount > 0)
+  check('« Tout temps » : cases = semaines, plafonnées (≤ 157)', cellCount <= 157 && cellCount > 0)
+  check('« Tout temps » : lignes de mois (blocs annuels, année partielle OK)', document.querySelectorAll('main [role="grid"] .hm-month').length > 0 && document.querySelectorAll('main [role="grid"] .hm-month').length <= 12)
   // retour à « Mois » pour la suite du scénario
   click(tabByName('Mois') ?? null)
 
@@ -386,6 +398,47 @@ async function main(): Promise<void> {
   click(heatmapTab ?? null)
   const heatmapBack = await waitFor(() => !!document.querySelector('main [role="grid"]'))
   check('commutateur : retour « Heatmap » → la grille se remonte', heatmapBack)
+
+  /* ---------------------------------------------------------------- */
+  console.log('\n9. Grille hebdomadaire (M14) : Année/Tout temps = semaines, Mois = jours')
+  // Revenir à « Aujourd’hui » → ouvrir « Eau » (entrées de seed).
+  click(document.querySelector('main button[aria-label="Retour"]'))
+  await waitFor(() => document.querySelector('main h1')?.textContent === 'Comptons')
+  const eauCard = Array.from(document.querySelectorAll('article')).find(
+    (a) => a.querySelector('h3')?.textContent === 'Eau',
+  )
+  click(eauCard?.querySelector('button[aria-label^="Voir le détail de"]'))
+  await waitFor(() => document.querySelector('main h1')?.textContent === 'Eau')
+
+  // Période « Année » (défaut à l'ouverture) → grille hebdomadaire
+  // (1 case = 1 semaine, 12 lignes Jan→Déc).
+  const gridCells = () => Array.from(document.querySelectorAll('main [role="grid"] [role="gridcell"]'))
+  check('année : légende hebdo affichée (≥ 1 jour objectif atteint)', bodyText().includes('≥ 1 jour objectif atteint'))
+  check('année : 12 lignes de mois (Jan→Déc)', document.querySelectorAll('main [role="grid"] .hm-month').length === 12)
+  check('année : cases = semaines (≤ 53, pas des jours)', gridCells().length > 0 && gridCells().length <= 53)
+
+  // Tap sur la dernière semaine (semaine en cours) → encart « Semaine du … »
+  // (total + 7 jours) ; re-tap = fermer.
+  click(gridCells()[gridCells().length - 1] ?? null)
+  const weekPanel = await waitFor(() => !!document.querySelector('main .week-selection'))
+  check('année : tap semaine → encart « Semaine sélectionnée »', weekPanel && bodyText().includes('Semaine du'))
+  check('année : encart semaine = 7 jours détaillés', document.querySelectorAll('main .week-selection li').length === 7)
+  click(gridCells()[gridCells().length - 1] ?? null)
+  const weekClosed = await waitFor(() => !document.querySelector('main .week-selection'))
+  check('année : re-tap sur la semaine → encart fermé', weekClosed)
+
+  // Bascule « Mois » → grille quotidienne verticale inchangée (sélection jour).
+  const monthTab = Array.from(document.querySelectorAll('main button[role="tab"]')).find(
+    (b) => (b.textContent ?? '').trim() === 'Mois',
+  )
+  click(monthTab ?? null)
+  await waitFor(() => !bodyText().includes('≥ 1 jour objectif atteint'))
+  check('mois : légende quotidienne revenue (objectif du jour atteint)', bodyText().includes('Objectif du jour atteint'))
+  check('mois : plus de lignes de mois (grille quotidienne)', document.querySelectorAll('main [role="grid"] .hm-month').length === 0)
+  check('mois : cases = jours (≤ 31)', gridCells().length > 0 && gridCells().length <= 31)
+  click(gridCells()[0] ?? null)
+  const dayPanel = await waitFor(() => bodyText().includes('Jour sélectionné'))
+  check('mois : tap jour → encart « Jour sélectionné » (inchangé)', dayPanel)
 
   /* ---------------------------------------------------------------- */
   console.log(fail === 0 ? `✅ render: OK (${pass} checks)` : `❌ ${fail} échec(s)`)

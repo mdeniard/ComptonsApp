@@ -6,39 +6,86 @@ import {
   goalMarkerColor,
   intensityLevels,
   levelColor,
+  weekIntensityLevels,
   type HeatmapDay,
+  type WeekCell,
+  type WeekGrid,
 } from '../lib/heatmap'
 import type { Section } from '../types'
 import { formatSectionValue } from '../lib/format'
 
 const CELL = 14 // px, taille d'un carré (M13-B : plus tap-friendly que 11 px)
 const GAP = 3 // px, espace entre carrés
-const GUTTER_W = 30 // px, colonne d'étiquettes (date du lundi de chaque semaine)
+const GUTTER_W = 30 // px, colonne d'étiquettes (lundi / mois)
 
 const shortDayFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 const longMonthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long' })
+const shortMonthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 
 interface HeatmapProps {
-  /** Jours de la grille (du lundi le plus ancien au dimanche de la semaine en cours). */
+  /** Jours de la grille (mode quotidien, période « Mois »). */
   days: HeatmapDay[]
+  /** Grille hebdomadaire (M14, périodes « Année » / « Tout temps ») — si
+   *  fournie, la heatmap est rendue **par semaine** (1 case = 1 semaine). */
+  weekGrid?: WeekGrid | null
   /** Section (couleur de base + format des valeurs). */
   section: Section
-  /** Jour sélectionné (tap) — null si aucun. */
+  /** Jour sélectionné (tap) — null si aucun (mode Mois). */
   selectedDate?: string | null
+  /** Semaine sélectionnée (tap) — lundi ISO, null si aucun (M14). */
+  selectedWeek?: string | null
   onSelect?: (date: string | null) => void
+  onSelectWeek?: (weekStart: string | null) => void
 }
 
 /**
- * Heatmap **verticale** (PLAN.md §6-M13-B, ergonomie mobile) :
- * 7 colonnes (Lun → Dim), une ligne par semaine, chronologie du **haut
- * (passé) vers le bas (semaine courante)** — direction naturelle du scroll
- * mobile, **aucun scroll horizontal** (~150 px de large).
+ * Heatmap — PLAN.md §6 :
+ * - **Mois** (M13-B) : grille verticale **quotidienne**, 7 colonnes Lun→Dim ;
+ * - **Année / Tout temps** (M14) : grille **hebdomadaire** « year at a
+ *   glance » — 12 lignes Jan→Déc, 1 case = 1 semaine (lundi→dimanche),
+ *   blocs empilés par année en « Tout temps ».
  *
- * Même langage visuel que l'ancienne grille : intensité = valeur / max de
- * la période visible (4 niveaux), anneau sombre = objectif du jour atteint,
- * sélection au tap (+ échelle 1.25), légende (dehors, inchangée).
+ * Même langage visuel : intensité = valeur / max de la période visible
+ * (4 niveaux), anneau sombre = objectif atteint (du jour / de la semaine),
+ * sélection au tap (+ échelle 1.25). Légende (dehors) : voir SectionDetailView.
  */
-export default function Heatmap({ days, section, selectedDate, onSelect }: HeatmapProps) {
+export default function Heatmap({
+  days,
+  weekGrid,
+  section,
+  selectedDate,
+  selectedWeek,
+  onSelect,
+  onSelectWeek,
+}: HeatmapProps) {
+  if (weekGrid) {
+    return (
+      <WeeklyGrid
+        grid={weekGrid}
+        section={section}
+        selectedWeek={selectedWeek}
+        onSelectWeek={onSelectWeek}
+      />
+    )
+  }
+  return <DailyGrid days={days} section={section} selectedDate={selectedDate} onSelect={onSelect} />
+}
+
+/* ------------------------------------------------------------------ */
+/* Mode quotidien — M13-B (inchangé)                                   */
+/* ------------------------------------------------------------------ */
+
+function DailyGrid({
+  days,
+  section,
+  selectedDate,
+  onSelect,
+}: {
+  days: HeatmapDay[]
+  section: Section
+  selectedDate?: string | null
+  onSelect?: (date: string | null) => void
+}) {
   const levels = useMemo(() => intensityLevels(days), [days])
   const base = section.color ?? '#10b981'
 
@@ -181,6 +228,130 @@ export default function Heatmap({ days, section, selectedDate, onSelect }: Heatm
           )
         })}
       </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Mode hebdomadaire — M14 (Année / Tout temps)                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Grille hebdomadaire « year at a glance » (M14) : 12 lignes Jan→Déc
+ * (étiquetées), 1 case = 1 semaine rangée **dans le mois de son lundi**
+ * (colonne = sa position parmi les semaines de ce mois — un mois avec une
+ * semaine de plus n'ajoute une colonne que sur sa ligne). ≈ 200 px de haut,
+ * zéro scroll horizontal. En « Tout temps » : un bloc par année, empilés,
+ * chacun précédé de son libellé.
+ */
+function WeeklyGrid({
+  grid,
+  section,
+  selectedWeek,
+  onSelectWeek,
+}: {
+  grid: WeekGrid
+  section: Section
+  selectedWeek?: string | null
+  onSelectWeek?: (weekStart: string | null) => void
+}) {
+  const base = section.color ?? '#10b981'
+  const goalRing = goalMarkerColor(base)
+  const isDark = useEffectiveTheme() === 'dark'
+  const selectionRing = isDark ? '#f5f5f5' : '#171717'
+
+  // Intensité par semaine (clé = lundi ISO) — max calculé sur l'ensemble
+  // des semaines de la grille (tous blocs confondus).
+  const levelByWeek = useMemo(() => {
+    const levels = weekIntensityLevels(grid)
+    const m = new Map<string, number>()
+    let i = 0
+    for (const b of grid.blocks) {
+      for (const w of b.weeks) m.set(w.weekStart, levels[i++])
+    }
+    return m
+  }, [grid])
+
+  // Par bloc : lignes = mois présents (asc.), colonnes = max semaines/mois.
+  const rowsByBlock = useMemo(
+    () =>
+      grid.blocks.map((block) => {
+        const byMonth = new Map<number, WeekCell[]>()
+        for (const w of block.weeks) {
+          const list = byMonth.get(w.month)
+          if (list) list.push(w)
+          else byMonth.set(w.month, [w])
+        }
+        const cols = block.weeks.reduce((c, w) => Math.max(c, w.weekIndexInMonth + 1), 0)
+        return { block, cols, rows: [...byMonth.entries()].sort((a, b) => a[0] - b[0]) }
+      }),
+    [grid],
+  )
+
+  return (
+    <div className="space-y-3">
+      {rowsByBlock.map(({ block, cols, rows }) => (
+        <Fragment key={block.year}>
+          {/* Libellé d'année (« Tout temps » : blocs empilés par année). */}
+          {grid.blocks.length > 1 && (
+            <p className="text-[10px] font-medium uppercase leading-none tracking-wide text-neutral-400 dark:text-neutral-500">
+              {block.year}
+            </p>
+          )}
+          <div
+            className="grid"
+            style={{ gridTemplateColumns: `${GUTTER_W}px repeat(${cols}, ${CELL}px)`, gap: GAP }}
+            role="grid"
+            aria-label={fr.heatmap.gridLabel}
+          >
+            {rows.map(([month, weeks]) => (
+              <Fragment key={month}>
+                {/* Étiquette du mois (ligne) */}
+                <span
+                  className="hm-month flex items-center text-[9px] leading-none text-neutral-400 dark:text-neutral-500"
+                  style={{ width: GUTTER_W }}
+                  aria-hidden="true"
+                >
+                  {shortMonthFormat.format(new Date(block.year, month, 1))}
+                </span>
+                {/* Les semaines du mois (colonne = position dans le mois) */}
+                {weeks.map((w) => {
+                  const level = levelByWeek.get(w.weekStart) ?? 0
+                  const isSelected = selectedWeek === w.weekStart
+                  const label = `${fr.heatmap.weekOf} ${shortDayFormat.format(parseISO(w.weekStart))}`
+                  return (
+                    <button
+                      key={w.weekStart}
+                      type="button"
+                      role="gridcell"
+                      aria-label={`${label} : ${
+                        w.total > 0 ? formatSectionValue(section.type, w.total, section.unit) : '0'
+                      }${w.goalDayCount > 0 ? ` (${fr.heatmap.weekGoalLegend})` : ''}`}
+                      title={label}
+                      onClick={() => onSelectWeek?.(isSelected ? null : w.weekStart)}
+                      className={`relative rounded-[4px] transition-transform ${
+                        level === 0 ? 'bg-neutral-200 dark:bg-neutral-800' : ''
+                      }`}
+                      style={{
+                        width: CELL,
+                        height: CELL,
+                        ...(level > 0 ? { background: levelColor(level, base) } : {}),
+                        boxShadow: isSelected
+                          ? `inset 0 0 0 1.5px ${selectionRing}`
+                          : w.goalDayCount > 0
+                            ? `inset 0 0 0 1.5px ${goalRing}`
+                            : undefined,
+                        transform: isSelected ? 'scale(1.25)' : undefined,
+                        zIndex: isSelected ? 1 : undefined,
+                      }}
+                    />
+                  )
+                })}
+              </Fragment>
+            ))}
+          </div>
+        </Fragment>
+      ))}
     </div>
   )
 }
