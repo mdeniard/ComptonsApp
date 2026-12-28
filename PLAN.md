@@ -11,7 +11,7 @@ Tu vas coder l'app **« Comptons »**, une PWA de comptage flexible. **Ce fichie
 3. **Contraintes** : interface **100 % en français** (toute chaîne utilisateur dans `src/i18n/fr.ts`), données **100 % locales** (IndexedDB, **pas de backend**), **100 % offline**.
 4. **Identité** : nom **« Comptons »**, couleur accent **émeraude `#10b981`**, icône grille de points / tally-marks.
 5. **Méthode** : déroule les milestones **dans l'ordre** (section 6). Chaque milestone = un livrable testable → termine-le, **valide son critère ✅**, montre le résultat (fait + comment tester), **puis** passe au suivant. Applique les « Rappels » concernés. **À chaque étape livrée : `npm run lint` à 0 erreur + batterie de checks au vert + commit** (le bug « écran noir » de la v1 — voir revue v1, M12 — aurait été attrapé par le lint, qui n'avait pas été relancé après M8).
-6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) ✅ TOUS VALIDÉS (2026-12-27)** — A → B → C → D livrés dans l'ordre (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression Recharts) ; chaque sous-étape livrée et validée avant la suivante (section 6). **M14 (v1.3) ✅ VALIDÉ (2026-12-27)** — heatmap à **granularité adaptative** (Mois = jours ; Année / Tout temps = semaines : grille annuelle 12 lignes Jan→Déc, blocs annuels empilés, drill-down semaine) ; livrée et validée (section 6). **M15 (v1.4) ✅ TERMINÉ (2026-12-27) — validation sur appareil en attente (revue v1.4)** : carte « Aujourd'hui » compacte (« 0 » au lieu de « Aucune entrée »), heatmap annuelle en **rectangle strict 12×5**, **courbe agrégée par semaine** en Année / Tout temps (journalier inchangé en Mois), **page « Sections » dédiée** (3ᵉ onglet : Aujourd'hui | Sections | Paramètres). **M15-E ✅ VALIDÉ (2026-12-27)** — icônes PWA + logo « tally » (fix du bug de rendu des icônes, mockups validés par l'utilisateur, logo dans l'app, doc iOS retrait/réajout) ; livré (section 6). **M16 (v1.5) ✅ A→C LIVRÉ (2026-12-28) — validation sur appareil en attente (revue v1.5)** : logo v2 = **grille 4×4 heatmap d'origine** (bug de rendu réparé, mockup validé par l'utilisateur) + cases de heatmap **20 px / gap 4** (tap-friendly, zéro scroll horizontal à 360 px) + **heatmap centrée dans la carte** ; livrées dans l'ordre A → B → C (section 6). **M17 (v1.6) 📝 PLANIFIÉ** — finitions + identité : boutons d'icônes centrés (SVG), **typographie Manrope** (auto-hébergée, offline), **logo v3 = 3 barres d'histogramme ascendantes** (mockup A validé par l'utilisateur), **courbe : option « Histogramme »** (3ᵉ type Heatmap | Courbe | Histogramme) ; à implémenter dans l'ordre A → B → C → D (section 6).
+6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) ✅ TOUS VALIDÉS (2026-12-27)** — A → B → C → D livrés dans l'ordre (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression Recharts) ; chaque sous-étape livrée et validée avant la suivante (section 6). **M14 (v1.3) ✅ VALIDÉ (2026-12-27)** — heatmap à **granularité adaptative** (Mois = jours ; Année / Tout temps = semaines : grille annuelle 12 lignes Jan→Déc, blocs annuels empilés, drill-down semaine) ; livrée et validée (section 6). **M15 (v1.4) ✅ TERMINÉ (2026-12-27) — validation sur appareil en attente (revue v1.4)** : carte « Aujourd'hui » compacte (« 0 » au lieu de « Aucune entrée »), heatmap annuelle en **rectangle strict 12×5**, **courbe agrégée par semaine** en Année / Tout temps (journalier inchangé en Mois), **page « Sections » dédiée** (3ᵉ onglet : Aujourd'hui | Sections | Paramètres). **M15-E ✅ VALIDÉ (2026-12-27)** — icônes PWA + logo « tally » (fix du bug de rendu des icônes, mockups validés par l'utilisateur, logo dans l'app, doc iOS retrait/réajout) ; livré (section 6). **M16 (v1.5) ✅ A→C LIVRÉ (2026-12-28) — validation sur appareil en attente (revue v1.5)** : logo v2 = **grille 4×4 heatmap d'origine** (bug de rendu réparé, mockup validé par l'utilisateur) + cases de heatmap **20 px / gap 4** (tap-friendly, zéro scroll horizontal à 360 px) + **heatmap centrée dans la carte** ; livrées dans l'ordre A → B → C (section 6). **M17 (v1.6) ✅ A→D LIVRÉ (2026-12-28) — validation sur appareil en attente (revue v1.6)** : boutons d'icônes centrés (SVG), **typographie Manrope** (auto-hébergée, offline), **logo v3 = 3 barres d'histogramme ascendantes** (mockup A validé), **courbe : option « Histogramme »** (3ᵉ type Heatmap | Courbe | Histogramme) ; livrées dans l'ordre A → B → C → D (section 6).
 
 ## 1. Résumé du projet
 
@@ -672,7 +672,7 @@ L'utilisateur a testé la v1.5 (build M16-A/B/C). Retours :
 
 ---
 
-### M17 — v1.6 : finitions + identité (icônes centrées, typographie, logo v3, histogramme) 📝 À FAIRE
+### M17 — v1.6 : finitions + identité (icônes centrées, typographie, logo v3, histogramme) ✅ A→D TERMINÉ (2026-12-28) — validation sur appareil en attente
 
 > **Ordre impératif : A → B → C → D** (étapes indépendantes). Chaque sous-étape = livrable testable (lint + checks + commit) avant la suivante. **Pas de migration, pas de changement de backup.** Fin de M17 : statut §10 + README (icônes SVG, police Manrope, logo 3 barres, histogramme).
 
@@ -686,8 +686,8 @@ L'utilisateur a testé la v1.5 (build M16-A/B/C). Retours :
 3. `render:check` : le bouton d'ajout contient un `<svg>` (plus de texte `+`).
 
 **Critères d'acceptation M17-A** :
-- [ ] Glyphes visuellement centrés dans tous les cercles (indépendant de la police) ; comportement/aria inchangés.
-- [ ] Lint 0 erreur ; `render:check` au vert.
+- [x] Glyphes visuellement centrés dans tous les cercles (indépendant de la police) ; comportement/aria inchangés (commit `ed01a18`).
+- [x] Lint 0 erreur ; `render:check` au vert (80 checks, +1 assertion bouton d'ajout = SVG).
 
 #### M17-B — Typographie : Manrope (auto-hébergée, 100 % offline)
 
@@ -702,8 +702,8 @@ L'utilisateur a testé la v1.5 (build M16-A/B/C). Retours :
 4. `offline:check` : le woff2 apparaît dans le précache (100 % hors ligne).
 
 **Critères d'acceptation M17-B** :
-- [ ] Manrope rendue sur tout le contenu (build + lab) ; fallback système si police absente.
-- [ ] `offline:check` au vert avec le woff2 pré-caché ; lint 0 erreur.
+- [x] Manrope rendue sur tout le contenu (build + lab) ; fallback système si police absente (commit `73b90d1`).
+- [x] `offline:check` au vert avec le woff2 pré-caché (6 woff2 + 1 inliné < 4 Ko, 16 fichiers 100 %) ; lint 0 erreur.
 
 #### M17-C — Logo v3 : 3 barres d'histogramme (ascendantes)
 
@@ -718,10 +718,10 @@ L'utilisateur a testé la v1.5 (build M16-A/B/C). Retours :
 4. README : identité (icône = 3 barres d'histogramme).
 
 **Critères d'acceptation M17-C** :
-- [ ] Mockup validé **avant finalisation** (variante A).
-- [ ] 4 PNGs + SVG au design 3 barres ; `npm run icons` idempotent.
-- [ ] `npm run build` + `offline:check` au vert ; `render:check` au vert.
-- [ ] **Validation finale sur iPhone** : redéploiement + retrait/réajout de l'app → icône 3 barres sur l'écran d'accueil.
+- [x] Mockup validé **avant finalisation** (variante A, 2026-12-28).
+- [x] 4 PNGs + SVG au design 3 barres ; `npm run icons` idempotent (icon-512 byte-identique au mockup validé) (commit `3f81dbe`).
+- [x] `npm run build` + `offline:check` au vert ; `render:check` au vert (80 checks).
+- [ ] **Validation finale sur iPhone** : redéploiement + retrait/réajout de l'app → icône 3 barres sur l'écran d'accueil. *(À faire — redéploiement Netlify + retrait/réajout sur l'iPhone de l'utilisateur, avec la revue v1.6.)*
 
 #### M17-D — Courbe : option « Histogramme »
 
@@ -733,8 +733,8 @@ L'utilisateur a testé la v1.5 (build M16-A/B/C). Retours :
 3. `chart:check` : le mode histogramme produit les mêmes points que la courbe ; `render:check` : le commutateur 3 options + la bascule.
 
 **Critères d'acceptation M17-D** :
-- [ ] Commutateur 3 options fonctionnel + persisté ; histogramme rendu en lab (Recharts non simulable sous happy-dom — contrainte M13-D).
-- [ ] `chart:check` + `render:check` au vert ; lint 0 erreur.
+- [x] Commutateur 3 options fonctionnel + persisté ; histogramme rendu en lab (Recharts non simulable sous happy-dom — contrainte M13-D, barres à vérifier sur l'app) (commit `c515842`).
+- [x] `chart:check` + `render:check` au vert (83 checks, +3 assertions M17-D) ; lint 0 erreur.
 
 ## 7. Décisions de conception / notes (à respecter)
 
@@ -813,11 +813,11 @@ L'utilisateur a testé la v1.5 (build M16-A/B/C). Retours :
   - **M16-A** ✅ **logo v2 = grille 4×4 heatmap d'origine** (bug de rendu réparé — « tally » refusé en revue v1.4 ; mockup **validé par l'utilisateur avant finalisation** ; `favicon.svg` d'origine restauré, dessin tally retiré du script ; 4 PNGs régénérés sans entailles — icon-512 byte-identique au mockup — ; onboarding + « À propos » automatiques via `favicon.svg`) (commit `147a506`)
   - **M16-B** ✅ **cases de heatmap 14 → 20 px** (gap 3 → 4 ; « Mois » ≈ 194 px / « Année » ≈ 146 px → zéro scroll horizontal à 360 px ; sélection ×1.25 → 25 px, anneaux, légende, drill-down inchangés) (commit `27c97fc`)
   - **M16-C** ✅ **heatmap centrée dans la carte** (grille collée à gauche, zone droite vide à 360 px ; wrappers `mx-auto w-fit` des 2 grilles, cases 20 px inchangées ; 2 assertions `render:check`) (commit `eed7512`)
-- **M17 (v1.6) 📝 PLANIFIÉ — en attente d'implémentation**, dans l'ordre A → B → C → D (revue v1.5, section 6) :
-  - **M17-A** boutons d'icônes centrés : caractères texte `+`/`×`/`−`/`←`/`✎`/`✕` → **icônes SVG** (composant `Icon.tsx`)
-  - **M17-B** typographie **Manrope** (auto-hébergée woff2, pré-cachée offline, `font-mono` inchangée)
-  - **M17-C** **logo v3 = 3 barres d'histogramme ascendantes** (mockup A validé ; grille 4×4 remplacée)
-  - **M17-D** courbe : **option « Histogramme »** (3ᵉ type Heatmap | Courbe | Histogramme, Recharts BarChart, ReferenceLine objectif)
+- **M17 (v1.6) ✅ A→D LIVRÉ (2026-12-28) — en attente de validation sur appareil (revue v1.5, section 6)** :
+  - **M17-A** ✅ boutons d'icônes centrés : caractères texte `+`/`×`/`−`/`←`/`✎`/`✕` → **icônes SVG** (composant `Icon.tsx`, `currentColor`) (commit `ed01a18`)
+  - **M17-B** ✅ typographie **Manrope** variable auto-hébergée (`@fontsource-variable/manrope`, woff2 pré-cachés — 6 + 1 inliné, `font-mono` inchangée) (commit `73b90d1`)
+  - **M17-C** ✅ **logo v3 = 3 barres d'histogramme blanches ascendantes** (mockup A validé **avant finalisation** ; favicon.svg + 4 PNGs — icon-512 byte-identique au mockup ; onboarding/« À propos » automatiques) (commit `3f81dbe`)
+  - **M17-D** ✅ courbe : **option « Histogramme »** (3ᵉ type Heatmap | Courbe | Histogramme persisté ; ComposedChart Bar + ligne d'objectif escalier inchangée, mêmes points, tooltip FR) (commit `c515842`)
 - **Post-v1.6 (facultatif, non bloquant)** :
   - `fr.sectionForm.deleteConfirm` utilise la notation parenthésée « N entrée(s) seront définitivement supprimée(s) » → en faire un vrai pluriel fonction de n (cohérence avec `activeCount`, `streakValue`, `loadMoreCount`).
   - Courbe **cumulée** commutable avec le journalier (M13-D backlog).

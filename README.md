@@ -7,7 +7,7 @@ PWA de comptage **flexible** : suivez n'importe quoi (tractions, gainage, calori
 - 🇫🇷 **Interface 100 % en français**
 - 🌗 **Thème clair / sombre** (suit le système)
 
-> **v1.5** — plan de développement M1 → M16 validé (voir [PLAN.md](./PLAN.md)).
+> **v1.6** — plan de développement M1 → M17 validé (voir [PLAN.md](./PLAN.md)).
 
 ## Fonctionnalités
 
@@ -15,7 +15,7 @@ PWA de comptage **flexible** : suivez n'importe quoi (tractions, gainage, calori
 - **Ajout d'entrées** : valeur + horaire + note optionnelle ; valeurs rapides (+5 / +10 / +20) sur la vue « Aujourd'hui »
 - **Stopwatch global** pour les sections durée : start / pause / stop, survit aux changements d'écran et aux bascules d'app, enregistre les secondes exactes
 - **Heatmap type GitHub** par section, à **granularité adaptative** (**carrés 20 px tap-friendly, centrée dans la carte**) : en **mois**, grille verticale **quotidienne** (7 colonnes Lun → Dim, zéro scroll horizontal, séparateurs de mois) ; en **année / tout temps**, **grille annuelle hebdomadaire en rectangle strict 12×5** (1 case = 1 semaine, 12 lignes Jan → Déc, bord droit régulier, blocs empilés par année en « tout temps », plafonné à 3 ans) — tap sur une semaine → encart avec le **total semaine et les 7 jours détaillés** ; repère « objectif atteint » = objectif **en vigueur le jour concerné**
-- **Courbe de progression** (alternative à la heatmap, commutateur « Heatmap | Courbe » persisté) : totaux journaliers en **mois** ; **agrégés par semaine en année / tout temps** (1 point = 1 semaine, tooltip « Semaine du … » + objectif / semaine) — le tout en **ligne d'objectif en pointillés, tracée en escalier** (objectif de l'époque), tooltip FR
+- **Courbe de progression** (alternative à la heatmap, commutateur « Heatmap | Courbe | **Histogramme** » persisté) : totaux journaliers en **mois** ; **agrégés par semaine en année / tout temps** (1 point = 1 semaine, tooltip « Semaine du … » + objectif / semaine) ; la courbe (ligne + aire) ou l'**histogramme** (barres) partagent la **ligne d'objectif en pointillés, tracée en escalier** (objectif de l'époque), tooltip FR
 - **3 onglets** : « Aujourd'hui » | **« Sections »** (page dédiée : créer / réordonner / éditer / archiver les sections + groupes, sans passer par les paramètres) | « Paramètres » (Données, Apparence, À propos)
 - **Historique des objectifs** : changer d'objectif ne réévalue pas le passé — chaque jour conserve l'objectif de l'époque (heatmap + courbe) ; un changement d'objectif est signalé par un hint
 - **Statistiques** sur la période visible : total, moyenne par jour actif, meilleur jour (record), série en cours — en « tout temps », l'historique **complet** de la section
@@ -98,10 +98,11 @@ iOS **met le cache de l'icône d'écran d'accueil par site** : si l'app a été 
 
 ## Plan de développement
 
-Voir [PLAN.md](./PLAN.md) — milestones M1 → M16, tous validés (**v1.5 complète**).
+Voir [PLAN.md](./PLAN.md) — milestones M1 → M17, tous validés (**v1.6 complète**).
 
 ## Identité
 
 - Nom : **Comptons**
 - Couleur d'accent : émeraude `#10b981`
 - Icône : 3 barres d'histogramme blanches (ascendantes) sur fond dégradé émeraude
+- Police : **Manrope** (auto-hébergée en woff2, pré-cachée — 100 % offline)
