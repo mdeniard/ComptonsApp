@@ -9,6 +9,7 @@ import { formatSectionValue } from '../lib/format'
 import { useStore } from '../store/useStore'
 import type { Section } from '../types'
 import EntryForm from './EntryForm'
+import { Icon } from './Icon'
 import ProgressBar from './ProgressBar'
 import Stopwatch, { formatMs } from './Stopwatch'
 
@@ -112,9 +113,10 @@ export default function SectionCard({ section, dayTotal }: SectionCardProps) {
               setFormOpen((o) => !o)
               setStopwatchOpen(false)
             }}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xl leading-none text-accent-dark transition-colors active:bg-accent active:text-white dark:bg-accent/15 dark:text-accent dark:active:bg-accent dark:active:text-white"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-dark transition-colors active:bg-accent active:text-white dark:bg-accent/15 dark:text-accent dark:active:bg-accent dark:active:text-white"
           >
-            {formOpen ? '×' : '+'}
+            {/* M17-A : SVG (le glyphe texte « + »/« × » n'était pas centré visuellement). */}
+            {formOpen ? <Icon name="close" size={20} /> : <Icon name="plus" size={20} />}
           </button>
         </div>
       </div>

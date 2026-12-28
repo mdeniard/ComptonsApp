@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fr } from '../i18n/fr'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { STORAGE_KEYS } from '../lib/storage'
+import { Icon } from './Icon'
 
 /** Icône « Partager » façon iOS (pour les instructions d'installation). */
 function ShareIcon({ className }: { className?: string }) {
@@ -81,9 +82,10 @@ export default function InstallBanner() {
         type="button"
         aria-label={fr.pwa.dismiss}
         onClick={dismiss}
-        className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-lg leading-none text-neutral-400 transition-colors active:bg-white dark:text-neutral-500 dark:active:bg-neutral-800"
+        className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors active:bg-white dark:text-neutral-500 dark:active:bg-neutral-800"
       >
-        ×
+        {/* M17-A : SVG (glyphe texte « × » non centré visuellement). */}
+        <Icon name="close" size={16} />
       </button>
     </div>
   )

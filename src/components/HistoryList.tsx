@@ -7,6 +7,7 @@ import { shiftDate } from '../lib/dates'
 import { formatSectionValue } from '../lib/format'
 import type { Entry, Section } from '../types'
 import EntryEditForm from './EntryEditForm'
+import { Icon } from './Icon'
 
 const longDayFormat = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'short',
@@ -128,7 +129,8 @@ export default function HistoryList({ section, entries }: HistoryListProps) {
                         }}
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors active:bg-neutral-100 dark:text-neutral-500 dark:active:bg-neutral-800"
                       >
-                        ✎
+                        {/* M17-A : SVG (glyphe texte « ✎ » non centré visuellement). */}
+                        <Icon name="pencil" size={16} />
                       </button>
                       {confirmId === e.id ? (
                         <button

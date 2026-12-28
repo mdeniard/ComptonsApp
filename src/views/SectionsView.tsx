@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import EmptyState from '../components/EmptyState'
 import GroupList from '../components/GroupList'
+import { Icon } from '../components/Icon'
 import SectionForm from '../components/SectionForm'
 import { listSections, setSectionOrder } from '../db/dexie'
 import { fr } from '../i18n/fr'
@@ -94,7 +95,8 @@ export default function SectionsView() {
               aria-label={fr.common.close}
               className="-mr-1 -mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sky-700 transition-colors active:bg-sky-100 dark:text-sky-300 dark:active:bg-sky-900/50"
             >
-              ✕
+              {/* M17-A : SVG (glyphe texte « ✕ » non centré visuellement). */}
+              <Icon name="close" size={14} />
             </button>
           </div>
         )}

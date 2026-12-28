@@ -12,6 +12,7 @@ import {
 import { useEffectiveTheme } from '../hooks/useTheme'
 import { fr } from '../i18n/fr'
 import type { Section, SectionType } from '../types'
+import { Icon } from './Icon'
 
 /** Palette de couleurs proposées (défaut = accent de l'app). */
 export const COLOR_PALETTE = [
@@ -179,9 +180,10 @@ export default function SectionForm({ section, onDone }: SectionFormProps) {
           type="button"
           aria-label={fr.a11y.back}
           onClick={() => onDone()}
-          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full text-2xl text-neutral-500 transition-colors active:bg-neutral-100 dark:text-neutral-400 dark:active:bg-neutral-800"
+          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition-colors active:bg-neutral-100 dark:text-neutral-400 dark:active:bg-neutral-800"
         >
-          ←
+          {/* M17-A : SVG (glyphe texte « ← » non centré visuellement). */}
+          <Icon name="back" size={20} />
         </button>
         <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-100">
           {isEdit ? fr.sectionForm.editTitle : fr.sectionForm.createTitle}

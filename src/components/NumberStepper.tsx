@@ -1,4 +1,5 @@
 import { fr } from '../i18n/fr'
+import { Icon } from './Icon'
 
 interface NumberStepperProps {
   value: number
@@ -32,9 +33,10 @@ export default function NumberStepper({
         type="button"
         aria-label={fr.a11y.decrement}
         onClick={() => onChange(clamp(value - step))}
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 text-xl text-neutral-600 transition-colors active:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-neutral-700"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 text-neutral-600 transition-colors active:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-neutral-700"
       >
-        −
+        {/* M17-A : SVG (glyphe texte « − » non centré visuellement). */}
+        <Icon name="minus" size={18} />
       </button>
       <input
         id={id}
@@ -54,9 +56,10 @@ export default function NumberStepper({
         type="button"
         aria-label={fr.a11y.increment}
         onClick={() => onChange(clamp(value + step))}
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 text-xl text-neutral-600 transition-colors active:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-neutral-700"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 text-neutral-600 transition-colors active:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-neutral-700"
       >
-        +
+        {/* M17-A : SVG (glyphe texte « + » non centré visuellement). */}
+        <Icon name="plus" size={18} />
       </button>
       {suffix && <span className="text-sm text-neutral-500 dark:text-neutral-400">{suffix}</span>}
     </div>

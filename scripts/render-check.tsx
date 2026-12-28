@@ -111,6 +111,15 @@ async function main(): Promise<void> {
     'les 3 sections démo sont listées',
     ['Tractions', 'Gainage', 'Eau'].every((n) => cardTitles().includes(n)),
   )
+  // M17-A : bouton « Ajouter » = icône SVG (le glyphe texte « + » n'était
+  // pas centré visuellement dans le cercle).
+  const addButton = document.querySelector('article button[aria-label^="Ajouter :"]')
+  check(
+    'M17-A : bouton d’ajout = icône SVG (pas de glyphe texte « + »)',
+    addButton !== null &&
+      addButton.querySelector('svg') !== null &&
+      (addButton.textContent ?? '').trim() === '',
+  )
 
   /* ---------------------------------------------------------------- */
   console.log('\n2. Clic sur une section → vue détail (le bug écran noir de la v1)')

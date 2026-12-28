@@ -5,6 +5,7 @@ import EntryForm from '../components/EntryForm'
 import GoalGauges from '../components/GoalGauges'
 import Heatmap from '../components/Heatmap'
 import HistoryList from '../components/HistoryList'
+import { Icon } from '../components/Icon'
 import SectionChart, { type ChartMode } from '../components/SectionChart'
 import StatsCard from '../components/StatsCard'
 import Stopwatch from '../components/Stopwatch'
@@ -207,9 +208,10 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
           type="button"
           aria-label={fr.a11y.back}
           onClick={closeSection}
-          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full text-2xl text-neutral-500 transition-colors active:bg-neutral-100 dark:text-neutral-400 dark:active:bg-neutral-800"
+          className="-ml-1 flex h-9 w-9 items-center justify-center rounded-full text-neutral-500 transition-colors active:bg-neutral-100 dark:text-neutral-400 dark:active:bg-neutral-800"
         >
-          ←
+          {/* M17-A : SVG (glyphe texte « ← » non centré visuellement). */}
+          <Icon name="back" size={20} />
         </button>
         <span className="text-3xl" aria-hidden="true">
           {section.icon ?? '🔢'}
