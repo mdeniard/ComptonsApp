@@ -11,7 +11,7 @@ Tu vas coder l'app **« Comptons »**, une PWA de comptage flexible. **Ce fichie
 3. **Contraintes** : interface **100 % en français** (toute chaîne utilisateur dans `src/i18n/fr.ts`), données **100 % locales** (IndexedDB, **pas de backend**), **100 % offline**.
 4. **Identité** : nom **« Comptons »**, couleur accent **émeraude `#10b981`**, icône grille de points / tally-marks.
 5. **Méthode** : déroule les milestones **dans l'ordre** (section 6). Chaque milestone = un livrable testable → termine-le, **valide son critère ✅**, montre le résultat (fait + comment tester), **puis** passe au suivant. Applique les « Rappels » concernés. **À chaque étape livrée : `npm run lint` à 0 erreur + batterie de checks au vert + commit** (le bug « écran noir » de la v1 — voir revue v1, M12 — aurait été attrapé par le lint, qui n'avait pas été relancé après M8).
-6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) ✅ TOUS VALIDÉS (2026-12-27)** — A → B → C → D livrés dans l'ordre (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression Recharts) ; chaque sous-étape livrée et validée avant la suivante (section 6). **M14 (v1.3) ✅ VALIDÉ (2026-12-27)** — heatmap à **granularité adaptative** (Mois = jours ; Année / Tout temps = semaines : grille annuelle 12 lignes Jan→Déc, blocs annuels empilés, drill-down semaine) ; livrée et validée (section 6). **M15 (v1.4) ✅ TERMINÉ (2026-12-27) — validation sur appareil en attente (revue v1.4)** : carte « Aujourd'hui » compacte (« 0 » au lieu de « Aucune entrée »), heatmap annuelle en **rectangle strict 12×5**, **courbe agrégée par semaine** en Année / Tout temps (journalier inchangé en Mois), **page « Sections » dédiée** (3ᵉ onglet : Aujourd'hui | Sections | Paramètres). **M15-E ✅ VALIDÉ (2026-12-27)** — icônes PWA + logo « tally » (fix du bug de rendu des icônes, mockups validés par l'utilisateur, logo dans l'app, doc iOS retrait/réajout) ; livré (section 6).
+6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) ✅ TOUS VALIDÉS (2026-12-27)** — A → B → C → D livrés dans l'ordre (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression Recharts) ; chaque sous-étape livrée et validée avant la suivante (section 6). **M14 (v1.3) ✅ VALIDÉ (2026-12-27)** — heatmap à **granularité adaptative** (Mois = jours ; Année / Tout temps = semaines : grille annuelle 12 lignes Jan→Déc, blocs annuels empilés, drill-down semaine) ; livrée et validée (section 6). **M15 (v1.4) ✅ TERMINÉ (2026-12-27) — validation sur appareil en attente (revue v1.4)** : carte « Aujourd'hui » compacte (« 0 » au lieu de « Aucune entrée »), heatmap annuelle en **rectangle strict 12×5**, **courbe agrégée par semaine** en Année / Tout temps (journalier inchangé en Mois), **page « Sections » dédiée** (3ᵉ onglet : Aujourd'hui | Sections | Paramètres). **M15-E ✅ VALIDÉ (2026-12-27)** — icônes PWA + logo « tally » (fix du bug de rendu des icônes, mockups validés par l'utilisateur, logo dans l'app, doc iOS retrait/réajout) ; livré (section 6). **M16 (v1.5) 📝 PLANIFIÉ** — logo v2 = **grille 4×4 heatmap d'origine** (bug de rendu réparé, « tally » refusé en revue v1.4) + cases de heatmap **14 → 20 px** (tap-friendly, sans débordement à 360 px) ; à implémenter dans l'ordre A → B (section 6).
 
 ## 1. Résumé du projet
 
@@ -127,10 +127,10 @@ Versions Dexie (`.version(n)`) pour évoluer le schéma sans perdre les données
 CountingApp/
   index.html
   public/
-    favicon.svg            # logo de l'app (v1.4, M15-E : « tally »)
+    favicon.svg            # logo de l'app (v1.5, M16-A : grille 4×4 heatmap — « tally » refusé)
     icons/                 # icônes PWA (180, 192, 512, 512 maskable) + apple-touch-icon
   scripts/
-    generate-icons.mjs     # génération des icônes PWA (v1.4, M15-E : fix inRoundedSquare + dessin « tally »)
+    generate-icons.mjs     # génération des icônes PWA (v1.4 : fix inRoundedSquare ; v1.5 M16-A : dessin grille 4×4)
     db-check.mjs           # couche données (batterie, à étendre à chaque milestone qui touche la DB)
     heatmap-check.ts       # heatmap : intensités, périodes, objectif du jour
     aggregate-check.ts     # stats : total, moyenne, record, série
@@ -591,10 +591,57 @@ L'utilisateur a déployé l'app sur son téléphone (Netlify + installation PWA 
 - [x] `npm run build` + `offline:check` au vert (PNGs pré-cachés) ; `render:check` au vert.
 - [x] **Validation finale sur iPhone** : redéploiement + retrait/réajout de l'app → icône « tally » visible sur l'écran d'accueil. *(À faire — redéploiement Netlify + retrait/réajout sur l'iPhone de l'utilisateur, avec la revue v1.4.)*
 
+---
+
+### 📌 Revue v1.4 — retours du test utilisateur réel (post-M15)
+
+L'utilisateur a testé la v1.4 (après livraison M15-E). Retours :
+- 🔧 **Logo « tally » non retenu** : « j'aime pas trop le nouveau logo » — la diagonale fuse avec les barres (masse blanche, lecture ambiguë à 60 px) → **logo v2 = la grille 4×4 heatmap d'origine, avec le bug de rendu réparé** (carrés nets, pas d'entailles) (M16-A, option validée par l'utilisateur).
+- 🔧 **Cases de heatmap trop petites sur mobile** (14 px) : « j'aime pas trop la heatmap non plus, les cases sont assez petites sur mobile » — c'est la **taille**, pas le concept (confirmé : « juste les cases trop petites ») → **même design, cases 14 → 20 px** (M16-B, option validée).
+- ✅ Autrement en v1.4 : rien de spécifique signalé (la validation sur appareil complète se fera avec le redéploiement de la v1.5).
+
+---
+
+### M16 — v1.5 : logo v2 + cases de heatmap agrandies 📝 À FAIRE
+
+> **Ordre impératif : A → B** (étapes indépendantes). Chaque sous-étape = livrable testable (lint + checks + commit) avant la suivante. **Pas de migration, pas de changement de backup.** Fin de M16 : statut §10 + README (logo grille 4×4, cases 20 px).
+
+#### M16-A — Logo v2 : la grille 4×4 heatmap d'origine (bug de rendu réparé)
+
+**Constat** (revue v1.4) : le logo « tally » est refusé (la diagonale fuse avec les barres — ne lit pas « comptage » d'un coup d'œil). Choix utilisateur : **la grille 4×4 d'origine (v1), mais avec le bug de rendu réparé** — les carrés y seront **nets** au lieu d'entailles en croix (la différence avec l'icône d'origine).
+
+**Travaux** :
+1. **Mockups d'abord** (impératif — le logo précédent a été refusé) : rendre le design grille 4×4 (matrice `INTENSITY` + `ALPHA [0, 0.38, 0.68, 1.0]` d'origine, carrés arrondis nets, dégradé émeraude `#10b981 → #047857`) en PNG et **présenter à l'utilisateur pour validation AVANT finalisation**.
+2. `public/favicon.svg` : nouveau SVG au design grille 4×4 (le pré-M15 est récupérable dans l'historique git : `git show aac73a5:public/favicon.svg`).
+3. `scripts/generate-icons.mjs` : remplacer le dessin « tally » par le dessin **grille 4×4 d'origine** (matrice + carrés arrondis nets, avec `inRoundedSquare` corrigée de M15-E — borne `Math.max(dx, dy) <= radius`) ; régénération des 4 PNGs (180/192/512/512-maskable, contenu maskable 56 %).
+4. Logo dans l'app (onboarding + « À propos ») : automatique (pointent sur `favicon.svg`).
+5. README : mettre à jour la description icône/logo si elle mentionne « tally ».
+
+**Critères d'acceptation M16-A** :
+- [ ] Mockup validé par l'utilisateur **avant finalisation**.
+- [ ] 4 PNGs + `favicon.svg` au design grille 4×4, **carrés nets (pas d'entailles)** ; `npm run icons` idempotent.
+- [ ] `npm run build` + `offline:check` au vert (PNGs pré-cachés) ; `render:check` au vert.
+- [ ] **Validation finale sur iPhone** : redéploiement + retrait/réajout de l'app → icône = grille 4×4 sur l'écran d'accueil.
+
+#### M16-B — Cases de heatmap 14 → 20 px (tap-friendly)
+
+**Constat** (revue v1.4) : les cases de 14 px sont trop petites sur mobile (« les cases sont assez petites sur mobile »). C'est la taille, pas le design (confirmé avec l'utilisateur).
+
+**Travaux** (`Heatmap.tsx` — constantes uniquement, **même design**) :
+1. `CELL = 14 → 20`, `GAP = 3 → 4`. Les deux grilles suivent : quotidienne (7 colonnes, « Mois ») et annuelle 12×5 (« Année » / « Tout temps »), les cases vides (M15-B) et l'entête L M M J V S D.
+2. Largeurs : « Mois » = 30 + 7 × 20 + 6 × 4 = **194 px** ; « Année » = 30 + 5 × 20 + 4 × 4 = **146 px** → **aucun scroll horizontal à 360 px** (à vérifier dans `render:check`).
+3. Sélection (échelle 1.25 → 25 px), anneaux « objectif atteint », légende, drill-down, séparateurs de mois : **inchangés**.
+4. `lib/heatmap.ts` : **inchangé** (logique pure indépendante du layout).
+
+**Critères d'acceptation M16-B** :
+- [ ] Cases 20 px sur les 3 périodes (quotidienne « Mois », annuelle 12×5 « Année », blocs « Tout temps »).
+- [ ] **Aucun scroll horizontal à 360 px** ; tap jour/semaine + encart + anneaux + légende inchangés.
+- [ ] Lint 0 erreur ; `render:check` au vert (assertions de dimensions mises à jour le cas échéant).
+
 **Post-M15 (backlog, non bloquant)** :
 - `fr.sectionForm.deleteConfirm` → vrai pluriel fonction de n (en attente depuis la v1).
 - Courbe **cumulée** commutable avec le journalier (M13-D backlog).
-- Stats / vue de niveau « groupe » (candidat v1.5).
+- Stats / vue de niveau « groupe » (candidat v1.6).
 
 ## 7. Décisions de conception / notes (à respecter)
 
@@ -617,7 +664,8 @@ L'utilisateur a déployé l'app sur son téléphone (Netlify + installation PWA 
 - **Courbe à granularité adaptative (v1.4)** : la granularité de la courbe suit la période, comme la heatmap (M14) — **Mois = journalier ; Année / Tout temps = hebdo** (1 point = 1 semaine) ; objectif de la semaine = **objectif / semaine en vigueur au lundi de la semaine** (historique M13-C) ; **automatique, sans commutateur**. *(Validé avec l'utilisateur, revue v1.3.)*
 - **Navigation 3 onglets (v1.4)** : **Aujourd'hui | Sections | Paramètres** — la **page « Sections » dédiée** porte la gestion des sections (créer / réordonner / éditer / archiver) et des groupes ; Paramètres ne garde que Données / Apparence / À propos ; le CTA de l'état vide d'« Aujourd'hui » pointe vers « Sections ». *(Validé avec l'utilisateur, revue v1.3.)*
 - **Spécificités iOS PWA** : icônes + meta tags, mode `standalone`, safe-area (encombrements de l'iPhone), tester l'installation et l'offline sur un vrai iPhone. **iOS met le cache de l'icône d'écran d'accueil par site** : après tout changement d'icône (ou si l'icône manque), retirer l'app de l'écran d'accueil puis la réajouter — documenté dans le README (M15-E).
-- **Logo « tally » (v1.4)** : **4 barres verticales arrondies + 1 diagonale**, blanches sur le dégradé émeraude `#10b981 → #047857` — choisi par l'utilisateur parmi 4 candidates (tally / grille + anneau / « C » de Comptons / l'existant corrigé) ; l'ancienne grille 4×4 « heatmap » était aussi entachée d'un **bug de rendu** dans `generate-icons.mjs` (`inRoundedSquare` : bords plats rejetés → entailles en croix), corrigé en M15-E. *(Revue v1.3.)*
+- **Logo (v1.5)** : **grille 4×4 « heatmap » d'origine** (carrés arrondis blancs d'opacités variables sur le dégradé émeraude `#10b981 → #047857`), **bug de rendu réparé** (`inRoundedSquare` : bords plats rejetés → entailles en croix ; borne correcte `Math.max(dx, dy) <= radius`, M15-E). Le logo « tally » (4 barres + diagonale) de v1.4 a été **refusé** en revue v1.4 (la diagonale fuse avec les barres) → remplacé en M16-A. *(Revues v1.3 + v1.4.)*
+- **Cases de heatmap 20 px (v1.5)** : `CELL = 20`, `GAP = 4` (au lieu de 14/3) — les cases devaient être plus tapables sur mobile (revue v1.4) ; largeurs « Mois » ≈ 194 px / « Année » ≈ 146 px, zéro scroll horizontal à 360 px. *(Validé avec l'utilisateur, revue v1.4.)*
 - **Format des durées** : stockées en secondes, affichées en `h min` ou `min s` selon la grandeur.
 - **Robustesse React (M12-A)** : **aucun hook après un retour conditionnel** (rule of hooks, lint `react/rules-of-hooks: error`) + **ErrorBoundary** au sommet de l'app (jamais d'écran noir : une erreur de rendu affiche un écran d'erreur FR avec « Réessayer »). Le rendu React est couvert par `render:check` (DOM simulé), car les autres checks ne testent que les libs pures. *(Revue v1.)*
 
@@ -665,9 +713,12 @@ L'utilisateur a déployé l'app sur son téléphone (Netlify + installation PWA 
   - **M15-C** ✅ **courbe agrégée par semaine** en « Année » / « Tout temps » (automatique selon la période ; objectif / semaine en vigueur au **lundi** de la semaine ; journalier inchangé en « Mois ») (commit `ef353de`)
   - **M15-D** ✅ **page « Sections » dédiée** (3ᵉ onglet Aujourd'hui | Sections | Paramètres ; gestion sections + groupes déplacée de Paramètres, comportement identique ; CTA état vide → « Sections ») (commit `03a6469`)
    - **M15-E** ✅ icônes PWA + logo « tally » (mockups **validés par l’utilisateur avant finalisation** ; fix du bug `inRoundedSquare` — borne exacte `Math.max(dx, dy) <= radius`, le « return true » du plan serait inexact ; 4 PNGs régénérés sans entailles, script idempotent ; logo onboarding + « À propos » ; doc iOS retrait/réajout ; validation finale iPhone à la revue) (commit `2d3797b`)
-- **Post-v1.4 (facultatif, non bloquant)** :
+- **M16 (v1.5) 📝 PLANIFIÉ — en attente d'implémentation** par l'agent « code », dans l'ordre A → B (revue v1.4, section 6) :
+  - **M16-A** **logo v2 = grille 4×4 heatmap d'origine** (bug de rendu réparé — « tally » refusé ; mockups validés par l'utilisateur avant finalisation)
+  - **M16-B** **cases de heatmap 14 → 20 px** (gap 4 px ; zéro scroll horizontal à 360 px ; même design)
+- **Post-v1.5 (facultatif, non bloquant)** :
   - `fr.sectionForm.deleteConfirm` utilise la notation parenthésée « N entrée(s) seront définitivement supprimée(s) » → en faire un vrai pluriel fonction de n (cohérence avec `activeCount`, `streakValue`, `loadMoreCount`).
   - Courbe **cumulée** commutable avec le journalier (M13-D backlog).
-  - Stats / vue de niveau « groupe » (candidat v1.5, à confirmer avec l'utilisateur).
+  - Stats / vue de niveau « groupe » (candidat v1.6, à confirmer avec l'utilisateur).
 - **`PLAN.md` (à la racine du projet) est la source de vérité.**
 - Procédure : valider chaque milestone avant de passer au suivant ; consigner les rappels de revue sous le milestone concerné ; **`npm run lint` à 0 erreur à chaque étape livrée** (revue v1).
