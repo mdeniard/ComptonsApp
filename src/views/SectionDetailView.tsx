@@ -5,16 +5,16 @@ import EntryForm from '../components/EntryForm'
 import GoalGauges from '../components/GoalGauges'
 import Heatmap from '../components/Heatmap'
 import HistoryList from '../components/HistoryList'
-import SectionChart from '../components/SectionChart'
+import SectionChart, { type ChartMode } from '../components/SectionChart'
 import StatsCard from '../components/StatsCard'
 import Stopwatch from '../components/Stopwatch'
 import { addEntry, db, entriesForSectionRange, getSection, listSectionGoals } from '../db/dexie'
 import { useToday } from '../hooks/useToday'
 import { fr } from '../i18n/fr'
 import { computeStats, computeStreak, sumBetween } from '../lib/aggregate'
-import { buildChartData } from '../lib/chart'
+import { buildChartData, buildWeeklyChartData } from '../lib/chart'
 import { nowHHmm, startOfWeekMonday, toLocalISODate } from '../lib/dates'
-import { goalOnDate } from '../lib/goals'
+import { goalFieldOnDate, goalOnDate } from '../lib/goals'
 import {
   buildHeatmapDays,
   buildWeekGrid,
@@ -142,13 +142,27 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
   // M13-D : série de la courbe (mêmes fenêtre et resolveur d'objectif que
   // la heatmap — la courbe est une **alternative** de rendu, pas une
   // autre agrégation).
-  const chartPoints = buildChartData(
-    totalsByDate,
-    (iso) => goalOnDate(goalHistory, iso, section.goalDaily),
-    period,
-    now,
-    firstEntryDate,
-  )
+  // M15-C : agrégation **automatique** selon la période — « Mois » =
+  // journalier (inchangé) ; « Année » / « Tout temps » = hebdo (1 point =
+  // 1 semaine, objectif / semaine en vigueur le lundi de la semaine).
+  const chartMode: ChartMode = period === 'month' ? 'day' : 'week'
+  const chartPoints =
+    chartMode === 'day'
+      ? buildChartData(
+          totalsByDate,
+          (iso) => goalOnDate(goalHistory, iso, section.goalDaily),
+          period,
+          now,
+          firstEntryDate,
+        )
+      : buildWeeklyChartData(
+          totalsByDate,
+          (weekStartISO) =>
+            goalFieldOnDate(goalHistory, weekStartISO, 'goalWeekly', section.goalWeekly),
+          period,
+          now,
+          firstEntryDate,
+        )
   // M14 : grille **hebdomadaire** pour « Année » / « Tout temps » (1 case =
   // 1 semaine) ; « Mois » = grille quotidienne M13-B (inchangée). Mêmes
   // fenêtre et resolveur d'objectif que la quotidienne.
@@ -247,6 +261,7 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
         {chartType === 'chart' ? (
           <SectionChart
             points={chartPoints}
+            mode={chartMode}
             color={section.color}
             sectionType={section.type}
             unit={section.unit}

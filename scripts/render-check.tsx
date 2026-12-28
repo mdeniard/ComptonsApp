@@ -378,6 +378,13 @@ async function main(): Promise<void> {
   check('courbe : heatmap remplacée par la courbe (conteneur .section-chart)', curveShown && !document.querySelector('main [role="grid"]'))
   check('courbe : choix persisté en localStorage (comptons:chart = chart)', localStorage.getItem('comptons:chart') === 'chart')
 
+  // M15-C : agrégation automatique selon la période — la courbe se rend
+  // aussi en « Mois » (mode journalier), retour « Année » (mode hebdo).
+  click(tabByName('Mois') ?? null)
+  const curveMonth = await waitFor(() => !!document.querySelector('main .section-chart'))
+  check('M15-C : courbe rendue en « Mois » (mode journalier)', curveMonth)
+  click(tabByName('Année') ?? null)
+
   // Persistance : recharger la vue (retour + réouverture) → courbe conservée
   click(document.querySelector('main button[aria-label="Retour"]'))
   await waitFor(() => document.querySelector('main h1')?.textContent === 'Comptons')

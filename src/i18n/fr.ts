@@ -65,6 +65,8 @@ export const fr = {
     /** Tooltip. */
     total: 'Total',
     goal: 'Objectif',
+    /** M15-C : tooltip en mode hebdo (Année / Tout temps). */
+    weekGoal: 'Objectif / semaine',
   },
 
   sectionDetail: {

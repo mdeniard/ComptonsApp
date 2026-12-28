@@ -48,11 +48,69 @@ export function buildChartData(
 }
 
 /** État vide de la courbe : aucune entrée sur la période visible. */
-export function chartHasData(points: ChartPoint[]): boolean {
+export function chartHasData(points: Array<{ total: number }>): boolean {
   return points.some((p) => p.total > 0)
 }
 
-/** La ligne d'objectif est-elle affichable (au moins un jour avec objectif) ? */
-export function chartHasGoal(points: ChartPoint[]): boolean {
+/** La ligne d'objectif est-elle affichable (au moins un jour/semaine avec objectif) ? */
+export function chartHasGoal(points: Array<{ goal: number | null }>): boolean {
   return points.some((p) => p.goal !== null)
+}
+
+/* ------------------------------------------------------------------ */
+/* Agrégation hebdomadaire — M15-C (périodes « Année » / « Tout temps ») */
+/* ------------------------------------------------------------------ */
+
+/** Une semaine de la courbe (M15-C) : total de la semaine + objectif /
+ *  semaine en vigueur **le lundi** de la semaine (convention : chaque
+ *  semaine est comparée à l'objectif en vigueur au début de la semaine). */
+export interface WeekChartPoint {
+  /** 'YYYY-MM-DD' (date locale) — le lundi de la semaine. */
+  weekStart: string
+  /** Total de la semaine (somme des 7 jours, 0 si aucune entrée). */
+  total: number
+  /** Objectif / semaine en vigueur ce lundi-là (M13-C) ; null = aucun. */
+  goal: number | null
+}
+
+/**
+ * Série **hebdomadaire** de la courbe (PLAN.md §6-M15-C) — 1 point =
+ * 1 semaine, pour lisibilité sur « Année » / « Tout temps » (la courbe
+ * journalière ~365 points était illisible). Même fenêtre que la
+ * journalière (`heatmapRange` / `heatmapRangeAll`, départ sur un lundi) ;
+ * les semaines sont toujours des blocs complets lun→dim (les jours avant
+ * la 1ʳᵉ entrée ou après aujourd'hui comptent 0).
+ *
+ * @param totalsByDate totaux journaliers déjà agrégés (comme la heatmap).
+ * @param goalOnWeekStart objectif / semaine en vigueur à un lundi ISO.
+ * @param firstEntryDate 1ʳᵉ entrée de la section (période « all »).
+ *
+ * @throws si `period === 'month'` (mode journalier — `buildChartData`).
+ */
+export function buildWeeklyChartData(
+  totalsByDate: Map<string, number>,
+  goalOnWeekStart: (weekStartISO: string) => number | undefined,
+  period: Period,
+  ref: Date = new Date(),
+  firstEntryDate: string | null = null,
+): WeekChartPoint[] {
+  if (period === 'month') {
+    throw new Error("buildWeeklyChartData : période 'month' non supportée (courbe journalière).")
+  }
+  const { start, end } =
+    period === 'year' ? heatmapRange('year', ref) : heatmapRangeAll(firstEntryDate, ref)
+  const points: WeekChartPoint[] = []
+  for (let d = start; d <= end; d = addDaysDate(d, 7)) {
+    const weekStartISO = toLocalISODate(d)
+    let total = 0
+    for (let i = 0; i < 7; i++) {
+      total += totalsByDate.get(toLocalISODate(addDaysDate(d, i))) ?? 0
+    }
+    points.push({
+      weekStart: weekStartISO,
+      total,
+      goal: goalOnWeekStart(weekStartISO) ?? null,
+    })
+  }
+  return points
 }
