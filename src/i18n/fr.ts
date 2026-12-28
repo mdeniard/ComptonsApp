@@ -206,7 +206,6 @@ export const fr = {
     title: "Aujourd'hui",
     goalLabel: 'Objectif du jour',
     goalReached: 'Objectif atteint',
-    noEntryToday: 'Aucune entrée',
     add: 'Ajouter',
     viewDetail: 'Voir le détail de',
     form: {

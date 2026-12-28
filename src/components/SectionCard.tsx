@@ -67,10 +67,16 @@ export default function SectionCard({ section, dayTotal }: SectionCardProps) {
             )}
           </div>
           <div className="shrink-0 text-right">
-            <div className="text-lg font-bold text-neutral-900 dark:text-neutral-50">
-              {dayTotal > 0
-                ? formatSectionValue(section.type, dayTotal, section.unit)
-                : fr.today.noEntryToday}
+            {/* M15-A : journée à 0 → la valeur 0 formatée en teinte discrète
+                (plus de texte « Aucune entrée » — trop large à 360 px). */}
+            <div
+              className={
+                dayTotal > 0
+                  ? 'text-lg font-bold text-neutral-900 dark:text-neutral-50'
+                  : 'text-lg text-neutral-400 dark:text-neutral-500'
+              }
+            >
+              {formatSectionValue(section.type, dayTotal, section.unit)}
             </div>
             {reached && (
               <div className="text-xs font-medium text-accent-dark dark:text-accent">

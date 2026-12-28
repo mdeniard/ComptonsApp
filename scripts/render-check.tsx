@@ -404,6 +404,10 @@ async function main(): Promise<void> {
   // Revenir à « Aujourd’hui » → ouvrir « Eau » (entrées de seed).
   click(document.querySelector('main button[aria-label="Retour"]'))
   await waitFor(() => document.querySelector('main h1')?.textContent === 'Comptons')
+  // M15-A : carte à 0 (Traction sans entrées depuis le scénario 8) → valeur
+  // « 0 reps » en teinte discrète, plus de chaîne « Aucune entrée ».
+  const zeroCard = await waitFor(() => bodyText().includes('0 reps'))
+  check('M15-A : carte à 0 → « 0 » unitée (et non « Aucune entrée »)', zeroCard && !bodyText().includes('Aucune entrée'))
   const eauCard = Array.from(document.querySelectorAll('article')).find(
     (a) => a.querySelector('h3')?.textContent === 'Eau',
   )
