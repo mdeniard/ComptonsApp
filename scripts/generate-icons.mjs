@@ -1,8 +1,15 @@
 /**
  * Génère les icônes PWA de « Comptons » sans dépendance externe.
  *
- * Design : grille 4×4 de carrés blancs (style heatmap) sur fond dégradé émeraude.
- * La matrice d'intensités évoque la heatmap de l'app.
+ * Design (M15-E) : logo « tally » — 4 barres verticales arrondies +
+ * 1 diagonale (le 5ᵉ trait de comptage), blancs sur fond dégradé
+ * émeraude. Lisible à 60 px (icône d'écran d'accueil iOS).
+ *
+ * FIX M15-E : `inRoundedSquare` rejetait les **bords plats** des formes
+ * arrondies (`Math.max(dx, dy) <= 0`) → entailles en croix sur chaque
+ * carré de l'ancienne grille 4×4. La borne exacte est
+ * `Math.max(dx, dy) <= radius` (équivalent du SDF de la boîte arrondie) ;
+ * `return true` aurait fait déborder les formes au-delà de leurs bords.
  *
  * Sorties (public/icons/) :
  *  - icon-192.png            (icône standard 192×192)
@@ -75,39 +82,60 @@ function encodePNG(width, height, rgba) {
 const BG_TOP = [16, 185, 129] // #10b981 (émeraude, accent de l'app)
 const BG_BOTTOM = [4, 120, 87] // #047857
 
-// Matrice d'intensités 4×4 (1 = faible … 3 = maximale) — évoque une heatmap.
-const INTENSITY = [
-  [1, 2, 1, 2],
-  [2, 3, 2, 3],
-  [1, 2, 3, 2],
-  [2, 3, 2, 3],
-]
-const ALPHA = [0, 0.38, 0.68, 1.0]
-
-/** Test d'appartenance à un carré arrondi (coin = quart de cercle). */
-function inRoundedSquare(x, y, cx, cy, half, radius) {
-  const dx = Math.abs(x - cx) - (half - radius)
-  const dy = Math.abs(y - cy) - (half - radius)
-  if (dx <= 0 || dy <= 0) return Math.max(dx, dy) <= 0
+/**
+ * Appartenance à un rectangle arrondi (coin = quart de cercle).
+ * FIX M15-E : la zone de **bord plat** (dx ≤ 0 OU dy ≤ 0) est à
+ * l'intérieur sur l'épaisseur du rayon — seule la zone d'angle
+ * (dx > 0 ET dy > 0) teste le quart de cercle. L'ancienne borne
+ * (`<= 0`) rejetait toute la bande de bord → entailles en croix.
+ */
+function inRoundedRect(x, y, cx, cy, halfX, halfY, radius) {
+  const dx = Math.abs(x - cx) - (halfX - radius)
+  const dy = Math.abs(y - cy) - (halfY - radius)
+  if (dx <= 0 || dy <= 0) return Math.max(dx, dy) <= radius
   return dx * dx + dy * dy <= radius * radius
+}
+
+/** Capsule (segment à extrémités rondes) : distance point-segment ≤ r. */
+function inCapsule(x, y, ax, ay, bx, by, r) {
+  const abx = bx - ax
+  const aby = by - ay
+  const t = Math.max(0, Math.min(1, ((x - ax) * abx + (y - ay) * aby) / (abx * abx + aby * aby)))
+  const dx = x - (ax + t * abx)
+  const dy = y - (ay + t * aby)
+  return dx * dx + dy * dy <= r * r
+}
+
+// Logo « tally » en espace 64×64 (mêmes coordonnées que public/favicon.svg) :
+// 4 barres verticales (le comptage) + 1 diagonale (le 5ᵉ trait), centré.
+const BARS_X = [14, 24, 34, 44] // bord gauche de chaque barre
+const BAR_W = 6
+const BAR_TOP = 16
+const BAR_H = 32 // barres de 16 → 48
+const BAR_R = 3 // boutons pleins
+const DIAG = [11, 48, 53, 16] // diagonale (x1, y1, x2, y2) — bas-gauche → haut-droite
+const DIAG_R = 3 // demi-épaisseur de la capsule
+
+/** Le pixel (u, v) — coordonnées design 64×64 — est-il du logo « tally » ? */
+function isTally(u, v) {
+  for (const x0 of BARS_X) {
+    if (inRoundedRect(u, v, x0 + BAR_W / 2, BAR_TOP + BAR_H / 2, BAR_W / 2, BAR_H / 2, BAR_R)) {
+      return true
+    }
+  }
+  return inCapsule(u, v, DIAG[0], DIAG[1], DIAG[2], DIAG[3], DIAG_R)
 }
 
 /**
  * Rend l'icône pixel par pixel.
  * @param {number} size      taille (carrée)
- * @param {number} contentFraction fraction de la taille occupée par la grille
+ * @param {number} contentFraction fraction de la taille occupée par le design
  *                                 (plus petite pour les icônes maskables)
  */
 function renderIcon(size, contentFraction) {
   const px = Buffer.alloc(size * size * 4)
-  const grid = 4
-  const area = size * contentFraction
-  const cell = area / grid
-  const gap = cell * 0.22
-  const sq = cell - gap
-  const radius = sq * 0.24
-  const origin = (size - area) / 2
-
+  const scale = (size * contentFraction) / 64
+  const origin = (size * (1 - contentFraction)) / 2
   for (let y = 0; y < size; y++) {
     const t = y / (size - 1)
     const bg = [
@@ -117,17 +145,12 @@ function renderIcon(size, contentFraction) {
     ]
     for (let x = 0; x < size; x++) {
       let [r, g, b] = bg
-      const gx = Math.floor((x - origin) / cell)
-      const gy = Math.floor((y - origin) / cell)
-      if (gx >= 0 && gx < grid && gy >= 0 && gy < grid) {
-        const cx = origin + gx * cell + cell / 2
-        const cy = origin + gy * cell + cell / 2
-        if (inRoundedSquare(x + 0.5, y + 0.5, cx, cy, sq / 2, radius)) {
-          const a = ALPHA[INTENSITY[gy][gx]]
-          r = Math.round(r + (255 - r) * a)
-          g = Math.round(g + (255 - g) * a)
-          b = Math.round(b + (255 - b) * a)
-        }
+      const u = (x + 0.5 - origin) / scale
+      const v = (y + 0.5 - origin) / scale
+      if (isTally(u, v)) {
+        r = 255
+        g = 255
+        b = 255
       }
       px.set([r, g, b, 255], (y * size + x) * 4)
     }

@@ -89,6 +89,13 @@ npm run offline:check   # intégrité du précache (à lancer après npm run bui
 - Avoir les fonctionnalités PWA à distance : tunnel SSH `ssh -L 5173:localhost:5173 user@serveur`, puis ouvrir `http://localhost:5173` **sur son PC** (contexte sécurisé).
 - Recette complète : déployer sur Netlify et tester sur un vrai iPhone — installation (Partager → Sur l'écran d'accueil), avion mode, thème sombre système.
 
+### Pas d'icône sur l'écran d'accueil (iPhone) ?
+
+iOS **met le cache de l'icône d'écran d'accueil par site** : si l'app a été ajoutée alors que l'icône ne passait pas (premier déploiement, cache Safari…), elle ne réapparaît qu'après un passage forcé.
+
+1. Vérifier que le domaine sert bien l'icône : ouvrir `https://<votre-domaine>/icons/apple-touch-icon.png` dans **Safari** (l'icône doit s'afficher).
+2. **Retirer l'app de l'écran d'accueil** (maintenir sur l'icône → Retirer), puis **la réajouter** (Partager → Sur l'écran d'accueil) — le cache iOS est ainsi vidé.
+
 ## Plan de développement
 
 Voir [PLAN.md](./PLAN.md) — milestones M1 → M15, tous validés (**v1.4 complète**).

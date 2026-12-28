@@ -38,6 +38,14 @@ export default function SettingsView() {
           {fr.settings.about.title}
         </h2>
         <div className="rounded-2xl bg-neutral-50 p-4 dark:bg-neutral-900">
+          {/* M15-E : logo « tally » (favicon.svg, asset pré-caché). */}
+          <div className="mb-3 flex items-center gap-3">
+            <img src="/favicon.svg" alt="" aria-hidden="true" className="h-12 w-12 rounded-xl" />
+            <div>
+              <p className="font-semibold text-neutral-900 dark:text-neutral-100">{fr.app.name}</p>
+              <p className="text-xs text-neutral-400 dark:text-neutral-500">{fr.app.tagline}</p>
+            </div>
+          </div>
           <p className="text-sm text-neutral-600 dark:text-neutral-300">{fr.settings.about.text}</p>
           <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">Version 0.1.0</p>
         </div>

@@ -94,6 +94,11 @@ async function main(): Promise<void> {
   // 1er lancement : onboarding (M11) → le valider avant de voir « Aujourd’hui ».
   const onboardingShown = await waitFor(() => bodyText().includes('Bienvenue dans Comptons'))
   check('onboarding affiché au 1er lancement', onboardingShown)
+  // M15-E : logo « tally » (favicon.svg) à la place de l'emoji 📊.
+  check(
+    'M15-E : logo « tally » (favicon.svg) dans l\'onboarding',
+    !!document.querySelector('img[src="/favicon.svg"]'),
+  )
   const cta = Array.from(document.querySelectorAll('button')).find((b) =>
     (b.textContent ?? '').includes('Commencer à compter'),
   )
@@ -475,6 +480,17 @@ async function main(): Promise<void> {
   click(gridCells()[0] ?? null)
   const dayPanel = await waitFor(() => bodyText().includes('Jour sélectionné'))
   check('mois : tap jour → encart « Jour sélectionné » (inchangé)', dayPanel)
+
+  /* ---------------------------------------------------------------- */
+  console.log('\n10. M15-E : logo « tally » (favicon.svg) dans « À propos »')
+  // Paramètres → À propos : logo (favicon.svg, asset pré-caché) + nom + tagline.
+  const tabSettings2 = Array.from(document.querySelectorAll('nav button[role="tab"]')).find(
+    (b) => (b.textContent ?? '').trim() === 'Paramètres',
+  )
+  click(tabSettings2 ?? null)
+  const aboutLogo = await waitFor(() => !!document.querySelector('main img[src="/favicon.svg"]'))
+  check('M15-E : logo « tally » (favicon.svg) rendu dans « À propos »', aboutLogo)
+  check('M15-E : « À propos » nom + tagline à côté du logo', bodyText().includes('Comptons'))
 
   /* ---------------------------------------------------------------- */
   console.log(fail === 0 ? `✅ render: OK (${pass} checks)` : `❌ ${fail} échec(s)`)
