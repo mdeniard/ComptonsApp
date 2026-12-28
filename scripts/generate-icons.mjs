@@ -1,15 +1,14 @@
 /**
  * Génère les icônes PWA de « Comptons » sans dépendance externe.
  *
- * Design (M16-A) : grille 4×4 « heatmap » d'origine — carrés arrondis
- * blancs d'opacités variables (matrice INTENSITY) sur fond dégradé
- * émeraude. Identique au logo de la v1, mais sans le bug de rendu.
+ * Design (M17-C) : logo v3 — **3 barres d'histogramme blanches
+ * ascendantes** (capsules, alignées en bas) sur fond dégradé émeraude.
+ * Variante A validée par l'utilisateur (mockup avant finalisation).
  *
- * FIX M15-E (conservé) : `inRoundedRect` rejetait les **bords plats**
- * des formes arrondies (`Math.max(dx, dy) <= 0`) → entailles en croix
- * sur chaque carré. La borne exacte est `Math.max(dx, dy) <= radius`
- * (équivalent du SDF de la boîte arrondie) ; `return true` aurait fait
- * déborder les formes au-delà de leurs bords.
+ * Historique du logo : grille 4×4 « heatmap » (v1, bug de rendu
+ * `inRoundedSquare` → entailles en croix, fix M15-E) → « tally »
+ * (M15-E, refusé en revue v1.4) → grille 4×4 corrigée (M16-A,
+ * refusée en revue v1.5) → **3 barres d'histogramme (M17-C)**.
  *
  * Sorties (public/icons/) :
  *  - icon-192.png            (icône standard 192×192)
@@ -83,46 +82,43 @@ const BG_TOP = [16, 185, 129] // #10b981 (émeraude, accent de l'app)
 const BG_BOTTOM = [4, 120, 87] // #047857
 
 /**
- * Appartenance à un rectangle arrondi (coin = quart de cercle).
- * FIX M15-E : la zone de **bord plat** (dx ≤ 0 OU dy ≤ 0) est à
- * l'intérieur sur l'épaisseur du rayon — seule la zone d'angle
- * (dx > 0 ET dy > 0) teste le quart de cercle. L'ancienne borne
- * (`<= 0`) rejetait toute la bande de bord → entailles en croix.
+ * Capsule verticale (segment à extrémités rondes) : distance
+ * point-segment ≤ r. Segment (cx, y1) → (cx, y2), épaisseur 2r.
  */
-function inRoundedRect(x, y, cx, cy, halfX, halfY, radius) {
-  const dx = Math.abs(x - cx) - (halfX - radius)
-  const dy = Math.abs(y - cy) - (halfY - radius)
-  if (dx <= 0 || dy <= 0) return Math.max(dx, dy) <= radius
-  return dx * dx + dy * dy <= radius * radius
+function inCapsule(x, y, cx, y1, y2, r) {
+  const t = Math.max(y1, Math.min(y2, y))
+  const dx = x - cx
+  const dy = y - t
+  return dx * dx + dy * dy <= r * r
 }
 
-/**
- * Matrice d'intensités 4×4 (1 = faible … 3 = maximale) — évoque une
- * heatmap. Mêmes carrés (positions/opacités) que public/favicon.svg.
- */
-const INTENSITY = [
-  [1, 2, 1, 2],
-  [2, 3, 2, 3],
-  [1, 2, 3, 2],
-  [2, 3, 2, 3],
-]
-const ALPHA = [0, 0.38, 0.68, 1.0]
+// Logo v3 (M17-C) en espace design 64×64 (mêmes coordonnées que
+// public/favicon.svg) : 3 barres blanches ascendantes, alignées en bas.
+const BAR_W = 12 // largeur des barres (capsule : rayon = 6)
+const BARS_X = [6, 26, 46] // bords gauches (gap = 8)
+const BARS_H = [18, 30, 42] // hauteurs — variante A (ascendante)
+const BASE = 56 // base commune (alignement « histogramme »)
+
+/** Le pixel (u, v) — coordonnées design 64×64 — est-il du logo ? */
+function isLogo(u, v) {
+  const r = BAR_W / 2
+  for (let i = 0; i < 3; i++) {
+    const yTop = BASE - BARS_H[i]
+    if (inCapsule(u, v, BARS_X[i] + r, yTop + r, BASE - r, r)) return true
+  }
+  return false
+}
 
 /**
  * Rend l'icône pixel par pixel.
  * @param {number} size      taille (carrée)
- * @param {number} contentFraction fraction de la taille occupée par la grille
+ * @param {number} contentFraction fraction de la taille occupée par le design
  *                                 (plus petite pour les icônes maskables)
  */
 function renderIcon(size, contentFraction) {
   const px = Buffer.alloc(size * size * 4)
-  const grid = 4
-  const area = size * contentFraction
-  const cell = area / grid
-  const gap = cell * 0.22
-  const sq = cell - gap
-  const radius = sq * 0.24
-  const origin = (size - area) / 2
+  const scale = (size * contentFraction) / 64
+  const origin = (size * (1 - contentFraction)) / 2
   for (let y = 0; y < size; y++) {
     const t = y / (size - 1)
     const bg = [
@@ -132,17 +128,12 @@ function renderIcon(size, contentFraction) {
     ]
     for (let x = 0; x < size; x++) {
       let [r, g, b] = bg
-      const gx = Math.floor((x - origin) / cell)
-      const gy = Math.floor((y - origin) / cell)
-      if (gx >= 0 && gx < grid && gy >= 0 && gy < grid) {
-        const cx = origin + gx * cell + cell / 2
-        const cy = origin + gy * cell + cell / 2
-        if (inRoundedRect(x + 0.5, y + 0.5, cx, cy, sq / 2, sq / 2, radius)) {
-          const a = ALPHA[INTENSITY[gy][gx]]
-          r = Math.round(r + (255 - r) * a)
-          g = Math.round(g + (255 - g) * a)
-          b = Math.round(b + (255 - b) * a)
-        }
+      const u = (x + 0.5 - origin) / scale
+      const v = (y + 0.5 - origin) / scale
+      if (isLogo(u, v)) {
+        r = 255
+        g = 255
+        b = 255
       }
       px.set([r, g, b, 255], (y * size + x) * 4)
     }

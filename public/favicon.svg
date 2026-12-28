@@ -6,23 +6,11 @@
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="14" fill="url(#g)"/>
-  <!-- grille 4×4 de carrés blancs, intensités variables (style heatmap) -->
+  <!-- Logo v3 (M17-C) : 3 barres d'histogramme blanches, ascendantes
+       (variante A validée par l'utilisateur), alignées en bas. -->
   <g fill="#ffffff">
-    <rect x="13.1" y="13.1" width="7.8" height="7.8" rx="1.8" opacity="0.38"/>
-    <rect x="23.1" y="13.1" width="7.8" height="7.8" rx="1.8" opacity="0.68"/>
-    <rect x="33.1" y="13.1" width="7.8" height="7.8" rx="1.8" opacity="0.38"/>
-    <rect x="43.1" y="13.1" width="7.8" height="7.8" rx="1.8" opacity="0.68"/>
-    <rect x="13.1" y="23.1" width="7.8" height="7.8" rx="1.8" opacity="0.68"/>
-    <rect x="23.1" y="23.1" width="7.8" height="7.8" rx="1.8"/>
-    <rect x="33.1" y="23.1" width="7.8" height="7.8" rx="1.8" opacity="0.68"/>
-    <rect x="43.1" y="23.1" width="7.8" height="7.8" rx="1.8"/>
-    <rect x="13.1" y="33.1" width="7.8" height="7.8" rx="1.8" opacity="0.38"/>
-    <rect x="23.1" y="33.1" width="7.8" height="7.8" rx="1.8" opacity="0.68"/>
-    <rect x="33.1" y="33.1" width="7.8" height="7.8" rx="1.8"/>
-    <rect x="43.1" y="33.1" width="7.8" height="7.8" rx="1.8" opacity="0.68"/>
-    <rect x="13.1" y="43.1" width="7.8" height="7.8" rx="1.8" opacity="0.68"/>
-    <rect x="23.1" y="43.1" width="7.8" height="7.8" rx="1.8"/>
-    <rect x="33.1" y="43.1" width="7.8" height="7.8" rx="1.8" opacity="0.68"/>
-    <rect x="43.1" y="43.1" width="7.8" height="7.8" rx="1.8"/>
+    <rect x="6" y="38" width="12" height="18" rx="6"/>
+    <rect x="26" y="26" width="12" height="30" rx="6"/>
+    <rect x="46" y="14" width="12" height="42" rx="6"/>
   </g>
 </svg>
