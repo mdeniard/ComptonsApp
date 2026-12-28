@@ -38,7 +38,7 @@ export default function SettingsView() {
           {fr.settings.about.title}
         </h2>
         <div className="rounded-2xl bg-neutral-50 p-4 dark:bg-neutral-900">
-          {/* M15-E : logo « tally » (favicon.svg, asset pré-caché). */}
+          {/* M16-A : logo grille 4×4 heatmap (favicon.svg, asset pré-caché). */}
           <div className="mb-3 flex items-center gap-3">
             <img src="/favicon.svg" alt="" aria-hidden="true" className="h-12 w-12 rounded-xl" />
             <div>

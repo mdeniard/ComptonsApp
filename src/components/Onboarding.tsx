@@ -28,7 +28,7 @@ export default function Onboarding({ onDone }: OnboardingProps) {
   return (
     <div className="flex h-dvh flex-col items-center justify-center overflow-y-auto bg-white px-6 py-10 text-center dark:bg-neutral-950">
       <div className="w-full max-w-md">
-        {/* M15-E : logo « tally » (favicon.svg, asset pré-caché) à la place de l'emoji 📊. */}
+        {/* M16-A : logo grille 4×4 heatmap (favicon.svg, asset pré-caché) à la place de l'emoji 📊. */}
         <img
           src="/favicon.svg"
           alt=""
