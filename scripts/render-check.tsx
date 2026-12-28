@@ -420,6 +420,21 @@ async function main(): Promise<void> {
   check('année : légende hebdo affichée (≥ 1 jour objectif atteint)', bodyText().includes('≥ 1 jour objectif atteint'))
   check('année : 12 lignes de mois (Jan→Déc)', document.querySelectorAll('main [role="grid"] .hm-month').length === 12)
   check('année : cases = semaines (≤ 53, pas des jours)', gridCells().length > 0 && gridCells().length <= 53)
+  // M15-B : rectangle strict 12×5 (semaines + cases vides = 60 par bloc),
+  // cases vides = <span> neutres (non tapables, non focusables).
+  check(
+    'M15-B : rectangle 12×5, cases vides non tapables (span neutres)',
+    (() => {
+      const grids = Array.from(document.querySelectorAll('main [role="grid"]'))
+      const empties = Array.from(document.querySelectorAll('main [role="grid"] .hm-empty'))
+      return (
+        grids.length > 0 &&
+        grids.every((g) => g.querySelectorAll('[role="gridcell"], .hm-empty').length === 12 * 5) &&
+        empties.length > 0 &&
+        empties.every((e) => e.tagName === 'SPAN')
+      )
+    })(),
+  )
 
   // Tap sur la dernière semaine (semaine en cours) → encart « Semaine du … »
   // (total + 7 jours) ; re-tap = fermer.

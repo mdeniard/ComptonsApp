@@ -17,6 +17,7 @@ import { formatSectionValue } from '../lib/format'
 const CELL = 14 // px, taille d'un carré (M13-B : plus tap-friendly que 11 px)
 const GAP = 3 // px, espace entre carrés
 const GUTTER_W = 30 // px, colonne d'étiquettes (lundi / mois)
+const WEEK_COLS = 5 // M15-B : colonnes fixes du mode hebdo (max de lundis par mois = 5)
 
 const shortDayFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 const longMonthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long' })
@@ -272,7 +273,10 @@ function WeeklyGrid({
     return m
   }, [grid])
 
-  // Par bloc : lignes = mois présents (asc.), colonnes = max semaines/mois.
+  // M15-B : chaque ligne de mois est rendue sur **5 colonnes fixes**
+  // (max de lundis par mois = 5) → rectangle strict 12×5 par année
+  // (bord droit régulier). Les semaines manquantes = cases vides neutres
+  // (non interactives, aria-hidden).
   const rowsByBlock = useMemo(
     () =>
       grid.blocks.map((block) => {
@@ -282,15 +286,14 @@ function WeeklyGrid({
           if (list) list.push(w)
           else byMonth.set(w.month, [w])
         }
-        const cols = block.weeks.reduce((c, w) => Math.max(c, w.weekIndexInMonth + 1), 0)
-        return { block, cols, rows: [...byMonth.entries()].sort((a, b) => a[0] - b[0]) }
+        return { block, rows: [...byMonth.entries()].sort((a, b) => a[0] - b[0]) }
       }),
     [grid],
   )
 
   return (
     <div className="space-y-3">
-      {rowsByBlock.map(({ block, cols, rows }) => (
+      {rowsByBlock.map(({ block, rows }) => (
         <Fragment key={block.year}>
           {/* Libellé d'année (« Tout temps » : blocs empilés par année). */}
           {grid.blocks.length > 1 && (
@@ -300,7 +303,7 @@ function WeeklyGrid({
           )}
           <div
             className="grid"
-            style={{ gridTemplateColumns: `${GUTTER_W}px repeat(${cols}, ${CELL}px)`, gap: GAP }}
+            style={{ gridTemplateColumns: `${GUTTER_W}px repeat(${WEEK_COLS}, ${CELL}px)`, gap: GAP }}
             role="grid"
             aria-label={fr.heatmap.gridLabel}
           >
@@ -347,6 +350,17 @@ function WeeklyGrid({
                     />
                   )
                 })}
+                {/* M15-B : semaines manquantes du mois → cases vides neutres
+                    (non interactives, non focusables) pour le rectangle 12×5. */}
+                {weeks.length < WEEK_COLS &&
+                  Array.from({ length: WEEK_COLS - weeks.length }, (_, i) => (
+                    <span
+                      key={`hm-empty-${i}`}
+                      className="hm-empty rounded-[4px] bg-neutral-200 dark:bg-neutral-800"
+                      style={{ width: CELL, height: CELL }}
+                      aria-hidden="true"
+                    />
+                  ))}
               </Fragment>
             ))}
           </div>
