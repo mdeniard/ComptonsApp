@@ -6,11 +6,12 @@
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="14" fill="url(#g)"/>
-  <!-- Logo v3 (M17-C) : 3 barres d'histogramme blanches, ascendantes
-       (variante A validée par l'utilisateur), alignées en bas. -->
+  <!-- Logo v3 (M17-C) : 3 barres d'histogramme blanches, alignées en bas.
+       Variantes finales validées par l'utilisateur (revue post-v1.6) :
+       petite → GRANDE → moyenne (18/42/30). -->
   <g fill="#ffffff">
     <rect x="6" y="38" width="12" height="18" rx="6"/>
-    <rect x="26" y="26" width="12" height="30" rx="6"/>
-    <rect x="46" y="14" width="12" height="42" rx="6"/>
+    <rect x="26" y="14" width="12" height="42" rx="6"/>
+    <rect x="46" y="26" width="12" height="30" rx="6"/>
   </g>
 </svg>

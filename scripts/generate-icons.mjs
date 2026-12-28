@@ -1,14 +1,17 @@
 /**
  * Génère les icônes PWA de « Comptons » sans dépendance externe.
  *
- * Design (M17-C) : logo v3 — **3 barres d'histogramme blanches
- * ascendantes** (capsules, alignées en bas) sur fond dégradé émeraude.
- * Variante A validée par l'utilisateur (mockup avant finalisation).
+ * Design (M17-C) : logo v3 — **3 barres d'histogramme blanches**
+ * (capsules, alignées en bas) sur fond dégradé émeraude. Variantes
+ * finales : petite → GRANDE → moyenne (18/42/30), validées par
+ * l'utilisateur sur mockup (revue post-v1.6 — l'arrangement
+ * « ascendantes » initial a été remplacé).
  *
  * Historique du logo : grille 4×4 « heatmap » (v1, bug de rendu
  * `inRoundedSquare` → entailles en croix, fix M15-E) → « tally »
  * (M15-E, refusé en revue v1.4) → grille 4×4 corrigée (M16-A,
- * refusée en revue v1.5) → **3 barres d'histogramme (M17-C)**.
+ * refusée en revue v1.5) → **3 barres d'histogramme (M17-C)**,
+ * arrangement finalisé en revue post-v1.6.
  *
  * Sorties (public/icons/) :
  *  - icon-192.png            (icône standard 192×192)
@@ -93,10 +96,10 @@ function inCapsule(x, y, cx, y1, y2, r) {
 }
 
 // Logo v3 (M17-C) en espace design 64×64 (mêmes coordonnées que
-// public/favicon.svg) : 3 barres blanches ascendantes, alignées en bas.
+// public/favicon.svg) : 3 barres blanches, alignées en bas.
 const BAR_W = 12 // largeur des barres (capsule : rayon = 6)
 const BARS_X = [6, 26, 46] // bords gauches (gap = 8)
-const BARS_H = [18, 30, 42] // hauteurs — variante A (ascendante)
+const BARS_H = [18, 42, 30] // hauteurs — petite → GRANDE → moyenne (revue post-v1.6)
 const BASE = 56 // base commune (alignement « histogramme »)
 
 /** Le pixel (u, v) — coordonnées design 64×64 — est-il du logo ? */

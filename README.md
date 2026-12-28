@@ -104,5 +104,5 @@ Voir [PLAN.md](./PLAN.md) — milestones M1 → M17, tous validés (**v1.6 compl
 
 - Nom : **Comptons**
 - Couleur d'accent : émeraude `#10b981`
-- Icône : 3 barres d'histogramme blanches (ascendantes) sur fond dégradé émeraude
+- Icône : 3 barres d'histogramme blanches (petite → grande → moyenne) sur fond dégradé émeraude
 - Police : **Manrope** (auto-hébergée en woff2, pré-cachée — 100 % offline)
