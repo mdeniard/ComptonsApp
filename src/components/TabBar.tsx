@@ -22,6 +22,28 @@ function IconToday({ className }: { className?: string }) {
   )
 }
 
+function IconSections({ className }: { className?: string }) {
+  // M15-D : « sections » = deux cartes empilées (évoque les cartes de la vue).
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <rect x="3.5" y="3.5" width="17" height="7.5" rx="2.5" />
+      <rect x="3.5" y="13" width="17" height="7.5" rx="2.5" />
+      <circle cx="7" cy="7.25" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="7" cy="16.75" r="1.2" fill="currentColor" stroke="none" />
+      <line x1="10.5" y1="7.25" x2="17" y2="7.25" />
+      <line x1="10.5" y1="16.75" x2="17" y2="16.75" />
+    </svg>
+  )
+}
+
 function IconSettings({ className }: { className?: string }) {
   return (
     <svg
@@ -45,13 +67,15 @@ function IconSettings({ className }: { className?: string }) {
 
 const items: Array<{ id: Tab; label: string; Icon: (p: { className?: string }) => ReactElement }> = [
   { id: 'today', label: fr.tabs.today, Icon: IconToday },
+  { id: 'sections', label: fr.tabs.sections, Icon: IconSections },
   { id: 'settings', label: fr.tabs.settings, Icon: IconSettings },
 ]
 
-/** Barre d'onglets basse (PLAN.md §5) : Aujourd'hui | Paramètres. */
+/** Barre d'onglets basse (PLAN.md §5, M15-D) : Aujourd'hui | Sections | Paramètres. */
 export default function TabBar() {
   const tab = useStore((s) => s.tab)
   const goToday = useStore((s) => s.goToday)
+  const goSections = useStore((s) => s.goSections)
   const goSettings = useStore((s) => s.goSettings)
 
   return (
@@ -70,7 +94,9 @@ export default function TabBar() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={active ? undefined : id === 'today' ? goToday : goSettings}
+              onClick={
+                active ? undefined : id === 'today' ? goToday : id === 'sections' ? goSections : goSettings
+              }
               className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors ${
                 active
                   ? 'text-accent'

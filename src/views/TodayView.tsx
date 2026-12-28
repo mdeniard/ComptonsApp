@@ -25,7 +25,7 @@ const dayFormat = new Intl.DateTimeFormat('fr-FR', {
  * s'enlisent pas si l'app reste ouverte après minuit.
  */
 export default function TodayView() {
-  const goSettings = useStore((s) => s.goSettings)
+  const goSections = useStore((s) => s.goSections)
   const today = useToday()
   const dateLabel = dayFormat.format(new Date(today + 'T00:00:00'))
 
@@ -73,7 +73,7 @@ export default function TodayView() {
           title={fr.today.noSections.title}
           text={fr.today.noSections.text}
           actionLabel={fr.today.noSections.cta}
-          onAction={goSettings}
+          onAction={goSections}
         />
       ) : (
         <div className="space-y-3">

@@ -10,6 +10,7 @@ export const fr = {
 
   tabs: {
     today: "Aujourd'hui",
+    sections: 'Sections',
     settings: 'Paramètres',
   },
 
@@ -221,7 +222,7 @@ export const fr = {
     noSections: {
       title: 'Aucune section',
       text: 'Créez votre première section pour commencer à suivre (tractions, gainage, calories…).',
-      cta: 'Ouvrir les paramètres',
+      cta: 'Ouvrir « Sections »',
     },
   },
 

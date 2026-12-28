@@ -7,6 +7,7 @@ import { applyTheme, onSystemThemeChange } from './lib/theme'
 import { STORAGE_KEYS } from './lib/storage'
 import { useStore } from './store/useStore'
 import SectionDetailView from './views/SectionDetailView'
+import SectionsView from './views/SectionsView'
 import SettingsView from './views/SettingsView'
 import TodayView from './views/TodayView'
 
@@ -46,8 +47,12 @@ function App() {
   let content: ReactNode
   if (selectedSectionId !== null) {
     content = <SectionDetailView sectionId={selectedSectionId} />
+  } else if (tab === 'today') {
+    content = <TodayView />
+  } else if (tab === 'sections') {
+    content = <SectionsView />
   } else {
-    content = tab === 'today' ? <TodayView /> : <SettingsView />
+    content = <SettingsView />
   }
 
   return (

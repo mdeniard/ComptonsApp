@@ -287,17 +287,27 @@ async function main(): Promise<void> {
 
   /* ---------------------------------------------------------------- */
   console.log('\n7. Changement d’objectif (M13-C) : historique + hint')
-  // Paramètres → éditer « Tractions » → changer l'objectif / jour → enregistrer.
-  const tabSettings = Array.from(document.querySelectorAll('nav button[role="tab"]')).find(
-    (b) => (b.textContent ?? '').trim() === 'Paramètres',
+  // M15-D : la gestion des sections est dans l’onglet « Sections » (3ᵉ onglet).
+  // Sections → éditer « Tractions » → changer l'objectif / jour → enregistrer.
+  const navTabs = Array.from(document.querySelectorAll('nav button[role="tab"]'))
+  check(
+    'M15-D : barre basse 3 onglets (Aujourd’hui | Sections | Paramètres)',
+    navTabs.length === 3 &&
+      navTabs.map((t) => (t.textContent ?? '').trim()).join(' | ') ===
+        "Aujourd'hui | Sections | Paramètres",
   )
-  check('Paramètres : onglet de navigation présent', tabSettings !== undefined)
-  click(tabSettings ?? null)
+  const tabSections = navTabs.find((b) => (b.textContent ?? '').trim() === 'Sections')
+  check('M15-D : onglet « Sections » présent', tabSections !== undefined)
+  click(tabSections ?? null)
 
-  const settingsRendered = await waitFor(
+  const sectionsRendered = await waitFor(
     () => !!document.querySelector('main button[aria-label="Modifier : Tractions"]'),
   )
-  check('Paramètres : liste des sections avec bouton « Modifier » rendue', settingsRendered)
+  check('M15-D : liste des sections rendue (bouton « Modifier »)', sectionsRendered)
+  check(
+    'M15-D : compteur de sections actives + bloc « Groupes » rendus',
+    bodyText().includes('3 sections actives') && bodyText().includes('Groupes'),
+  )
   click(document.querySelector('main button[aria-label="Modifier : Tractions"]'))
 
   const formShown = await waitFor(() => !!document.querySelector('form input[aria-label="Par jour"]'))

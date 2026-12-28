@@ -8,8 +8,8 @@ import {
   type StopwatchState,
 } from '../lib/stopwatch'
 
-/** Onglets de la barre de navigation basse. */
-export type Tab = 'today' | 'settings'
+/** Onglets de la barre de navigation basse (M15-D : + « Sections »). */
+export type Tab = 'today' | 'sections' | 'settings'
 
 interface AppState {
   /** Onglet actif. */
@@ -18,6 +18,7 @@ interface AppState {
   selectedSectionId: number | null
 
   goToday: () => void
+  goSections: () => void
   goSettings: () => void
   openSection: (id: number) => void
   closeSection: () => void
@@ -45,6 +46,7 @@ export const useStore = create<AppState>()((set, get) => ({
   selectedSectionId: null,
 
   goToday: () => set({ tab: 'today', selectedSectionId: null }),
+  goSections: () => set({ tab: 'sections', selectedSectionId: null }),
   goSettings: () => set({ tab: 'settings', selectedSectionId: null }),
   openSection: (id) => set({ selectedSectionId: id }),
   closeSection: () => set({ selectedSectionId: null }),
