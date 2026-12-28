@@ -46,7 +46,7 @@ export default defineConfig(() => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'], // woff2 = police Manrope (M17-B, offline)
         navigateFallback: '/index.html',
       },
     }),

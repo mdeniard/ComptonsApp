@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* M17-B : typographie Manrope (variable, auto-hébergée — 100 % offline,
+   woff2 pré-cachés via workbox). unicode-range : seuls les sous-ensembles
+   utilisés sont chargés. */
+@import "@fontsource-variable/manrope";
 
 /* Dark mode piloté par <html data-theme="dark"> (choix système/clair/sombre,
    M11) — au lieu du prefers-color-scheme seul. */
@@ -9,6 +13,16 @@
   --color-accent: #10b981;
   --color-accent-dark: #059669;
   --color-accent-soft: #d1fae5;
+  /* M17-B : Manrope (sobre, moins « standard/IA » que la police système). */
+  --font-sans:
+    'Manrope Variable',
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    sans-serif;
 }
 
 :root {
@@ -28,7 +42,10 @@ body {
   margin: 0;
   background: #ffffff;
   color: #171717;
+  /* M17-B : Manrope (auto-hébergée) + fallback système si la police
+     n'est pas encore chargée / indisponible (font-display: swap). */
   font-family:
+    'Manrope Variable',
     ui-sans-serif,
     system-ui,
     -apple-system,
