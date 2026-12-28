@@ -158,6 +158,10 @@ async function main(): Promise<void> {
     'heatmap verticale : aucun conteneur de scroll horizontal',
     !gridEl?.closest('.overflow-x-auto'),
   )
+  check(
+    'heatmap verticale : grille centrée dans la carte (M16-C)',
+    gridEl?.parentElement?.classList.contains('mx-auto') === true,
+  )
   // Le séparateur du mois de la semaine courante est toujours étiqueté
   // (text en lowercase dans le DOM — la capitale est CSS-only). Robuste
   // quelle que soit la date d'exécution.
@@ -456,6 +460,12 @@ async function main(): Promise<void> {
         empties.every((e) => e.tagName === 'SPAN')
       )
     })(),
+  )
+  check(
+    'M16-C : grilles (Mois/Année) centrées dans la carte',
+    Array.from(document.querySelectorAll('main [role="grid"]')).every(
+      (g) => g.parentElement?.classList.contains('mx-auto') === true,
+    ),
   )
 
   // Tap sur la dernière semaine (semaine en cours) → encart « Semaine du … »

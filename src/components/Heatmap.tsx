@@ -131,7 +131,9 @@ function DailyGrid({
   const selectionRing = isDark ? '#f5f5f5' : '#171717'
 
   return (
-    <div>
+    // M16-C : grille centrée dans la carte (les cases de 20 px laissent une
+    // zone vide à droite si la grille reste collée à gauche).
+    <div className="mx-auto w-fit">
       {/* Entête de colonnes : L M M J V S D, alignée sur la grille */}
       <div className="flex items-center" style={{ gap: GAP }} aria-hidden="true">
         <span className="shrink-0" style={{ width: GUTTER_W }} />
@@ -292,7 +294,8 @@ function WeeklyGrid({
   )
 
   return (
-    <div className="space-y-3">
+    // M16-C : blocs centrés dans la carte (idem grille quotidienne).
+    <div className="mx-auto w-fit space-y-3">
       {rowsByBlock.map(({ block, rows }) => (
         <Fragment key={block.year}>
           {/* Libellé d'année (« Tout temps » : blocs empilés par année). */}
