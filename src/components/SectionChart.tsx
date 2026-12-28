@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import {
   Area,
+  Bar,
   ComposedChart,
   Line,
   ResponsiveContainer,
@@ -44,6 +45,7 @@ export default function SectionChart({
   color,
   sectionType,
   unit,
+  kind = 'line',
 }: {
   points: ChartPoint[] | WeekChartPoint[]
   /** 'day' = journalier (Mois), 'week' = hebdo (Année / Tout temps). */
@@ -52,6 +54,8 @@ export default function SectionChart({
   color?: string
   sectionType: SectionType
   unit?: string
+  /** M17-D : 'line' = courbe (ligne + aire, défaut) ; 'histogram' = barres. */
+  kind?: 'line' | 'histogram'
 }) {
   const base = color ?? '#10b981'
   // id de dégradé unique (useId contient des « : » interdits dans url(#…)).
@@ -75,12 +79,14 @@ export default function SectionChart({
     <div className="section-chart w-full" style={{ height: 180 }}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
-          <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={base} stopOpacity={0.3} />
-              <stop offset="100%" stopColor={base} stopOpacity={0.04} />
-            </linearGradient>
-          </defs>
+          {kind === 'line' && (
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={base} stopOpacity={0.3} />
+                <stop offset="100%" stopColor={base} stopOpacity={0.04} />
+              </linearGradient>
+            </defs>
+          )}
           <XAxis
             dataKey={dataKey}
             tickFormatter={(iso: string) => xAxisTickFormat.format(new Date(iso + 'T00:00:00'))}
@@ -100,18 +106,28 @@ export default function SectionChart({
           />
           <Tooltip
             content={<ChartTooltip mode={mode} sectionType={sectionType} unit={unit} />}
-            cursor={{ stroke: '#9ca3af', strokeDasharray: '3 3' }}
+            cursor={
+              kind === 'histogram'
+                ? { fill: 'rgba(156, 163, 175, 0.12)' }
+                : { stroke: '#9ca3af', strokeDasharray: '3 3' }
+            }
           />
-          <Area
-            type="monotone"
-            dataKey="total"
-            stroke={base}
-            strokeWidth={2}
-            fill={`url(#${gradId})`}
-            dot={false}
-            activeDot={{ r: 3 }}
-            isAnimationActive={false}
-          />
+          {kind === 'histogram' ? (
+            // M17-D : histogramme (mêmes points que la courbe, 1 barre = 1
+            // jour en « Mois », 1 semaine en « Année »/« Tout temps »).
+            <Bar dataKey="total" fill={base} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+          ) : (
+            <Area
+              type="monotone"
+              dataKey="total"
+              stroke={base}
+              strokeWidth={2}
+              fill={`url(#${gradId})`}
+              dot={false}
+              activeDot={{ r: 3 }}
+              isAnimationActive={false}
+            />
+          )}
           {hasGoal && (
             <Line
               type="stepAfter"

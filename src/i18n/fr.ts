@@ -62,6 +62,8 @@ export const fr = {
     typeLabel: 'Type de graphique',
     heatmap: 'Heatmap',
     curve: 'Courbe',
+    /** M17-D : 3ᵉ type de graphique (barres, mêmes données que la courbe). */
+    histogram: 'Histogramme',
     empty: 'Aucune donnée sur cette période.',
     /** Tooltip. */
     total: 'Total',

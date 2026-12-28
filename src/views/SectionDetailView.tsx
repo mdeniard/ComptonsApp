@@ -29,11 +29,14 @@ import { STORAGE_KEYS } from '../lib/storage'
 import { useStore } from '../store/useStore'
 
 /** M13-D : type de graphique de la carte (détail section). */
-type ChartType = 'heatmap' | 'chart'
+type ChartType = 'heatmap' | 'chart' | 'histogram'
 
 /** Choix persisté en localStorage (global, pas par section). */
 function loadChartType(): ChartType {
-  return localStorage.getItem(STORAGE_KEYS.chart) === 'chart' ? 'chart' : 'heatmap'
+  const t = localStorage.getItem(STORAGE_KEYS.chart)
+  // M17-D : valeur « histogram » ajoutée (les valeurs existantes restent
+  // valides — aucun reset de préférence).
+  return t === 'chart' || t === 'histogram' ? t : 'heatmap'
 }
 
 const selectedDayFormat = new Intl.DateTimeFormat('fr-FR', {
@@ -260,13 +263,15 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
           />
         </div>
 
-        {chartType === 'chart' ? (
+        {chartType === 'chart' || chartType === 'histogram' ? (
           <SectionChart
             points={chartPoints}
             mode={chartMode}
             color={section.color}
             sectionType={section.type}
             unit={section.unit}
+            // M17-D : courbe (ligne + aire) ou histogramme (barres).
+            kind={chartType === 'histogram' ? 'histogram' : 'line'}
           />
         ) : (
           <>
@@ -490,11 +495,13 @@ function PeriodSwitch({ period, onChange }: { period: Period; onChange: (p: Peri
   )
 }
 
-/** M13-D : commutateur de type de graphique (Heatmap | Courbe), persisté. */
+/** M13-D : commutateur de type de graphique (Heatmap | Courbe |
+ *  Histogramme — M17-D), persisté. */
 function ChartSwitch({ value, onChange }: { value: ChartType; onChange: (t: ChartType) => void }) {
   const options: Array<[ChartType, string]> = [
     ['heatmap', fr.chart.heatmap],
     ['chart', fr.chart.curve],
+    ['histogram', fr.chart.histogram],
   ]
   return (
     <div

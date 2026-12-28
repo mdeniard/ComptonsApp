@@ -406,6 +406,23 @@ async function main(): Promise<void> {
   check('courbe : heatmap remplacée par la courbe (conteneur .section-chart)', curveShown && !document.querySelector('main [role="grid"]'))
   check('courbe : choix persisté en localStorage (comptons:chart = chart)', localStorage.getItem('comptons:chart') === 'chart')
 
+  // M17-D : 3ᵉ option « Histogramme » (mêmes données que la courbe).
+  const histTab = chartTabs().find((b) => (b.textContent ?? '').trim() === 'Histogramme')
+  check('M17-D : commutateur 3 options — bouton « Histogramme » présent', histTab !== undefined)
+  click(histTab ?? null)
+  const histShown = await waitFor(() => !!document.querySelector('main .section-chart'))
+  check(
+    'M17-D : « Histogramme » affiché (même conteneur, plus de grille)',
+    histShown && !document.querySelector('main [role="grid"]'),
+  )
+  check(
+    'M17-D : choix persisté (comptons:chart = histogram)',
+    localStorage.getItem('comptons:chart') === 'histogram',
+  )
+  // Retour « Courbe » (les tests de période M15-C suivent sur la courbe).
+  click(curveTab ?? null)
+  await waitFor(() => !!document.querySelector('main .section-chart'))
+
   // M15-C : agrégation automatique selon la période — la courbe se rend
   // aussi en « Mois » (mode journalier), retour « Année » (mode hebdo).
   click(tabByName('Mois') ?? null)
