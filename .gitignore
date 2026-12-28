@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Proposals logo exploratoires (dossier temporaire, hors versionning)
+logo-proposals
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
