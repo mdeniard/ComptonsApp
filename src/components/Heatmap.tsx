@@ -14,8 +14,8 @@ import {
 import type { Section } from '../types'
 import { formatSectionValue } from '../lib/format'
 
-const CELL = 14 // px, taille d'un carré (M13-B : plus tap-friendly que 11 px)
-const GAP = 3 // px, espace entre carrés
+const CELL = 20 // px, taille d'un carré (M16-B : 14 → 20, tap-friendly ; M13-B : 11 → 14)
+const GAP = 4 // px, espace entre carrés (M16-B : 3 → 4)
 const GUTTER_W = 30 // px, colonne d'étiquettes (lundi / mois)
 const WEEK_COLS = 5 // M15-B : colonnes fixes du mode hebdo (max de lundis par mois = 5)
 

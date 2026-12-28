@@ -94,9 +94,9 @@ async function main(): Promise<void> {
   // 1er lancement : onboarding (M11) → le valider avant de voir « Aujourd’hui ».
   const onboardingShown = await waitFor(() => bodyText().includes('Bienvenue dans Comptons'))
   check('onboarding affiché au 1er lancement', onboardingShown)
-  // M15-E : logo « tally » (favicon.svg) à la place de l'emoji 📊.
+  // M15-E (design M16-A : grille 4×4) : logo (favicon.svg) à la place de l'emoji 📊.
   check(
-    'M15-E : logo « tally » (favicon.svg) dans l\'onboarding',
+    'M15-E : logo (favicon.svg) dans l\'onboarding',
     !!document.querySelector('img[src="/favicon.svg"]'),
   )
   const cta = Array.from(document.querySelectorAll('button')).find((b) =>
@@ -137,7 +137,7 @@ async function main(): Promise<void> {
   check('détail : onglet « Mois » présent', tabByName('Mois') !== undefined)
   click(tabByName('Mois') ?? null)
   await waitFor(
-    () => document.querySelector('main [role="grid"]')?.style.gridTemplateColumns === '30px repeat(7, 14px)',
+    () => document.querySelector('main [role="grid"]')?.style.gridTemplateColumns === '30px repeat(7, 20px)',
   )
 
   // M13-B : heatmap verticale (7 colonnes L→D, 1 ligne/semaine, bas = semaine courante)
@@ -151,8 +151,8 @@ async function main(): Promise<void> {
     : ''
   check('heatmap verticale : entête L M M J V S D alignée sur la grille', headerLetters === 'LMMJVSD')
   check(
-    'heatmap verticale : 7 colonnes de 14 px (largeur fixe ≈ 150 px)',
-    gridEl?.style.gridTemplateColumns === '30px repeat(7, 14px)',
+    'heatmap verticale : 7 colonnes de 20 px (M16-B, largeur fixe ≈ 194 px)',
+    gridEl?.style.gridTemplateColumns === '30px repeat(7, 20px)',
   )
   check(
     'heatmap verticale : aucun conteneur de scroll horizontal',
@@ -482,14 +482,14 @@ async function main(): Promise<void> {
   check('mois : tap jour → encart « Jour sélectionné » (inchangé)', dayPanel)
 
   /* ---------------------------------------------------------------- */
-  console.log('\n10. M15-E : logo « tally » (favicon.svg) dans « À propos »')
+  console.log('\n10. M15-E : logo (favicon.svg) dans « À propos »')
   // Paramètres → À propos : logo (favicon.svg, asset pré-caché) + nom + tagline.
   const tabSettings2 = Array.from(document.querySelectorAll('nav button[role="tab"]')).find(
     (b) => (b.textContent ?? '').trim() === 'Paramètres',
   )
   click(tabSettings2 ?? null)
   const aboutLogo = await waitFor(() => !!document.querySelector('main img[src="/favicon.svg"]'))
-  check('M15-E : logo « tally » (favicon.svg) rendu dans « À propos »', aboutLogo)
+  check('M15-E : logo (favicon.svg) rendu dans « À propos »', aboutLogo)
   check('M15-E : « À propos » nom + tagline à côté du logo', bodyText().includes('Comptons'))
 
   /* ---------------------------------------------------------------- */
