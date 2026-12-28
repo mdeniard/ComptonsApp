@@ -7,11 +7,12 @@
   </defs>
   <rect width="64" height="64" rx="14" fill="url(#g)"/>
   <!-- Logo v3 (M17-C) : 3 barres d'histogramme blanches, alignées en bas.
-       Variantes finales validées par l'utilisateur (revue post-v1.6) :
-       petite → GRANDE → moyenne (18/42/30). -->
+       Variantes finales validées par l'utilisateur (revues post-v1.6) :
+       petite → GRANDE → moyenne, version compacte E2 (20/48/34, barres 14,
+       espacements 6) — « un peu moins d'espaces vides ». -->
   <g fill="#ffffff">
-    <rect x="6" y="38" width="12" height="18" rx="6"/>
-    <rect x="26" y="14" width="12" height="42" rx="6"/>
-    <rect x="46" y="26" width="12" height="30" rx="6"/>
+    <rect x="5" y="38" width="14" height="20" rx="7"/>
+    <rect x="25" y="10" width="14" height="48" rx="7"/>
+    <rect x="45" y="24" width="14" height="34" rx="7"/>
   </g>
 </svg>

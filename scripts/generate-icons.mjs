@@ -3,15 +3,17 @@
  *
  * Design (M17-C) : logo v3 — **3 barres d'histogramme blanches**
  * (capsules, alignées en bas) sur fond dégradé émeraude. Variantes
- * finales : petite → GRANDE → moyenne (18/42/30), validées par
- * l'utilisateur sur mockup (revue post-v1.6 — l'arrangement
- * « ascendantes » initial a été remplacé).
+ * finales : petite → GRANDE → moyenne, **version compacte E2**
+ * (barres 14 / gaps 6 / hauteurs 20·48·34), validées par
+ * l'utilisateur sur mockup (revues post-v1.6 — l'arrangement
+ * « ascendantes » initial puis la version 18/42/30 ont été
+ * remplacés au fil des revues).
  *
  * Historique du logo : grille 4×4 « heatmap » (v1, bug de rendu
  * `inRoundedSquare` → entailles en croix, fix M15-E) → « tally »
  * (M15-E, refusé en revue v1.4) → grille 4×4 corrigée (M16-A,
  * refusée en revue v1.5) → **3 barres d'histogramme (M17-C)**,
- * arrangement finalisé en revue post-v1.6.
+ * arrangement finalisé + version compacte en revues post-v1.6.
  *
  * Sorties (public/icons/) :
  *  - icon-192.png            (icône standard 192×192)
@@ -96,11 +98,12 @@ function inCapsule(x, y, cx, y1, y2, r) {
 }
 
 // Logo v3 (M17-C) en espace design 64×64 (mêmes coordonnées que
-// public/favicon.svg) : 3 barres blanches, alignées en bas.
-const BAR_W = 12 // largeur des barres (capsule : rayon = 6)
-const BARS_X = [6, 26, 46] // bords gauches (gap = 8)
-const BARS_H = [18, 42, 30] // hauteurs — petite → GRANDE → moyenne (revue post-v1.6)
-const BASE = 56 // base commune (alignement « histogramme »)
+// public/favicon.svg) : 3 barres blanches, alignées en bas, version
+// compacte E2 (revue post-v1.6 — « un peu moins d'espaces vides »).
+const BAR_W = 14 // largeur des barres (capsule : rayon = 7)
+const BARS_X = [5, 25, 45] // bords gauches (gap = 6, marge = 5)
+const BARS_H = [20, 48, 34] // hauteurs — petite → GRANDE → moyenne
+const BASE = 58 // base commune (alignement « histogramme »)
 
 /** Le pixel (u, v) — coordonnées design 64×64 — est-il du logo ? */
 function isLogo(u, v) {
