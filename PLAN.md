@@ -11,7 +11,7 @@ Tu vas coder l'app **« Comptons »**, une PWA de comptage flexible. **Ce fichie
 3. **Contraintes** : interface **100 % en français** (toute chaîne utilisateur dans `src/i18n/fr.ts`), données **100 % locales** (IndexedDB, **pas de backend**), **100 % offline**.
 4. **Identité** : nom **« Comptons »**, couleur accent **émeraude `#10b981`**, icône grille de points / tally-marks.
 5. **Méthode** : déroule les milestones **dans l'ordre** (section 6). Chaque milestone = un livrable testable → termine-le, **valide son critère ✅**, montre le résultat (fait + comment tester), **puis** passe au suivant. Applique les « Rappels » concernés. **À chaque étape livrée : `npm run lint` à 0 erreur + batterie de checks au vert + commit** (le bug « écran noir » de la v1 — voir revue v1, M12 — aurait été attrapé par le lint, qui n'avait pas été relancé après M8).
-6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) ✅ TOUS VALIDÉS (2026-12-27)** — A → B → C → D livrés dans l'ordre (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression Recharts) ; chaque sous-étape livrée et validée avant la suivante (section 6). **M14 (v1.3) ✅ VALIDÉ (2026-12-27)** — heatmap à **granularité adaptative** (Mois = jours ; Année / Tout temps = semaines : grille annuelle 12 lignes Jan→Déc, blocs annuels empilés, drill-down semaine) ; livrée et validée (section 6).
+6. **Avancement** : **M1 → M11 ✅ TOUS VALIDÉS (v1 complète).** **M12 (v1.1) ✅ TOUS VALIDÉS** — A → B → C livrés dans l'ordre (fix écran noir + ErrorBoundary + `render:check`, période « Tout temps », groupes de sections) ; chaque sous-étape livrée, testée et commitée avant la suivante (section 6). **M13 (v1.2) ✅ TOUS VALIDÉS (2026-12-27)** — A → B → C → D livrés dans l'ordre (périodes mois/année/tout temps + historique replié, heatmap verticale, historique des objectifs, courbe de progression Recharts) ; chaque sous-étape livrée et validée avant la suivante (section 6). **M14 (v1.3) ✅ VALIDÉ (2026-12-27)** — heatmap à **granularité adaptative** (Mois = jours ; Année / Tout temps = semaines : grille annuelle 12 lignes Jan→Déc, blocs annuels empilés, drill-down semaine) ; livrée et validée (section 6). **M15 (v1.4) 📝 PLANIFIÉ — à implémenter dans l'ordre A → B → C → D** (carte « Aujourd'hui » compacte « 0 » à la place de « Aucune entrée », heatmap annuelle en rectangle strict 12×5, courbe agrégée par semaine en Année / Tout temps, page « Sections » dédiée = 3ᵉ onglet) ; chaque sous-étape livrée et validée avant la suivante (section 6).
 
 ## 1. Résumé du projet
 
@@ -163,9 +163,10 @@ CountingApp/
       ErrorBoundary.tsx    # v1.1 (M12-A) : écran d'erreur + « Réessayer »
       (autres: Modal, EmptyState, TabBar, PeriodSwitch…)
     views/
-      TodayView.tsx        # vue « Aujourd'hui » (+ groupes, v1.1)
+      TodayView.tsx        # vue « Aujourd'hui » (+ groupes, v1.1 ; état vide compact, v1.4)
       SectionDetailView.tsx# détail section (heatmap, stats, objectifs, historique)
-      SettingsView.tsx     # paramètres (gestion sections + groupes, export/import)
+      SectionsView.tsx     # v1.4 (M15-D) : page « Sections » dédiée — gestion sections + groupes (déplacée de Paramètres)
+      SettingsView.tsx     # paramètres (export/import, apparence, à propos — v1.4 : sections/groupes déplacés)
     i18n/
       fr.ts                # TOUTES les chaînes d'interface en français
   vite.config.ts           # config vite-pwa, manifest, PWA
@@ -176,9 +177,10 @@ CountingApp/
 
 1. **Aujourd'hui (Home)** — liste des sections ; pour chacune : total du jour, bouton d'ajout rapide, mini-jauge vs objectif du jour. **v1.1 (M12-C)** : sections **sans groupe d'abord** (ordre actuel), puis chaque **groupe** en en-tête (icône + nom) + ses sections.
 2. **Détail section** — graphique (commutateur **Mois / Année / Tout temps** — v1.2, « Trimestre » retiré) au choix **heatmap ou courbe de progression** (v1.2, choix persisté) : heatmap = **grille verticale** 7 colonnes Lun→Dim en « Mois » (v1.2) et **grille annuelle hebdomadaire** (12 lignes Jan→Déc, 1 case = 1 semaine, drill-down semaine) en « Année » / « Tout temps » (v1.3) ; courbe = **totaux journaliers** + ligne d'objectif en pointillés (v1.2) ; stats (total, moyenne, record, série), objectifs jour/semaine/mois avec jauges, **historique des entrées replié par défaut** derrière « Voir l'historique » (v1.2), ajout d'entrée (+ stopwatch si durée).
-3. **Paramètres** — gestion des sections (créer, renommer, réordonner, archiver, supprimer, modifier type/unité/couleur/iconne/objectifs/**groupe** v1.1), **gestion des groupes (v1.1)**, export/import, à propos.
+3. **Sections (v1.4, M15-D)** — gestion des sections (créer, renommer, réordonner, archiver, supprimer, modifier type/unité/couleur/iconne/objectifs/**groupe** v1.1) + **gestion des groupes (v1.1)** : liste + réordonnancement + bouton « + Ajouter une section » (formulaire en vue push) + groupes.
+4. **Paramètres** — export/import, apparence / dark mode, à propos.
 
-**Navigation** : barre d'onglets basse (Aujourd'hui | Paramètres). Le détail d'une section est une vue « push » (retour au tap).
+**Navigation** : barre d'onglets basse (Aujourd'hui | **Sections** v1.4 | Paramètres). Le détail d'une section est une vue « push » (retour au tap).
 
 ## 6. Milestones (ordre de réalisation — chaque étape = un livrable testable)
 
@@ -437,7 +439,7 @@ L'utilisateur a testé la v1.1 en conditions réelles. Retours :
 **Post-M13 (backlog, non bloquant)** :
 - `fr.sectionForm.deleteConfirm` → vrai pluriel fonction de n (en attente depuis la v1).
 - Courbe **cumulée** (alternative « total cumulé » commutable avec le journalier) — à confirmer avec l'utilisateur.
-- Stats / vue de niveau « groupe » — à confirmer (candidat v1.4).
+- Stats / vue de niveau « groupe » — à confirmer (candidat v1.5).
 
 ---
 
@@ -479,6 +481,92 @@ L'utilisateur a testé la v1.2 en conditions réelles. Retours :
 - [x] Cas limites couverts par `heatmap:check` : 53 semaines, début d'année partiel, début en milieu d'année, changement d'objectif en milieu de semaine, `'all'` multi-années. *(« Mois de 14 semaines » inexistante géométriquement — remplacée par « ≤ 5 semaines/mois ».)*
 - [x] Lint 0 erreur ; tous les checks au vert (`heatmap:check` +26, `aggregate:check`, `chart:check`, `render:check` 69, `db:check`, `export:check`, `stopwatch:check`).
 
+---
+
+### 📌 Revue v1.3 — retours du test utilisateur réel (post-M14, sur téléphone)
+
+L'utilisateur a déployé l'app sur son téléphone (Netlify + installation PWA iOS **validée ✅**) et a testé la v1.3 en conditions réelles. Retours :
+- ✅ **Installation sur téléphone** : réussie — les étapes du README (build → Netlify → « Sur l'écran d'accueil ») sont validées en usage réel.
+- 🔧 **Vue « Aujourd'hui » (mobile)** : le texte « Aucune entrée » **prend trop de place** sur les cartes à écran étroit (360 px) → le nom de la section est écrasé, « ça saute des lignes et c'est pas beau » → état vide **compact** (M15-A).
+- 🔧 **Heatmap « Année »** : « les mois qui se mettent pas tous à gauche, donc c'est pas beau ». Analyse du code : les cases et libellés de mois commencent bien tous en colonne 1 (alignés à gauche) ; l'irrégularité visible = le **bord droit dentelé** (certains mois ont 4 semaines, d'autres 5) → **rectangle strict 12×5** (M15-B). *Diagnostic à confirmer sur appareil après implémentation (capture d'écran demandée à l'utilisateur).*
+- 🔧 **Courbe « Année »** : « beaucoup de mouvement de courbes illisibles » → **agrégation hebdomadaire** (1 point = 1 semaine) en « Année » / « Tout temps », journalier conservé en « Mois » — **automatique selon la période, sans commutateur** (M15-C, option validée par l'utilisateur).
+- 🔧 **Création de sections / groupes** : « le fait d'ajouter des sections et groupes depuis les paramètres ce n'est pas ouf, il faudrait avoir un plus dans aujourd'hui ou alors avoir une autre page dédiée » → **page « Sections » dédiée (3ᵉ onglet)** (M15-D, option validée par l'utilisateur).
+- ✅ Heatmap « Mois » (grille quotidienne) et courbe « Mois » : non signalées → **inchangées**.
+
+---
+
+### M15 — v1.4 : confort mobile + navigation 📝 À FAIRE
+
+> **Ordre impératif : A → B → C → D.** Chaque sous-étape = livrable testable (lint + checks + commit) avant la suivante. **Pas de migration, pas de changement de backup.** Fin de M15 : statut §10 + README (carte compacte « 0 », heatmap annuelle 12×5, courbe hebdo, page « Sections »).
+
+#### M15-A — Carte « Aujourd'hui » : état vide compact (« 0 » au lieu de « Aucune entrée »)
+
+**Constat** : dans `SectionCard`, le texte « Aucune entrée » (`fr.today.noEntryToday`, 18 px gras, bloc `shrink-0`) occupe ~115 px ; à 360 px de large, il écrase le nom de la section (tronqué) et fait sauter la mise en ligne — retours du test réel.
+
+**Travaux** :
+1. `SectionCard` : quand `dayTotal === 0` → afficher **la valeur 0 formatée** (`formatSectionValue(section.type, 0, section.unit)` — ex. « 0 reps », « 0 cl », « 0 s ») en **teinte discrète** (`text-neutral-400 dark:text-neutral-500`) ; quand `> 0` → valeur en gras, **inchangée**. Plus de chaîne « Aucune entrée ».
+2. i18n : **supprimer** `fr.today.noEntryToday` (chaîne orpheline).
+3. `render:check` : le cas « carte à 0 » affiche « 0 … » (et non « Aucune entrée »).
+
+**Critères d'acceptation M15-A** :
+- [ ] Carte à 360 px : **1 seule ligne** (icône, nom, valeur, boutons) — pas de saut de ligne, nom lisible (troncature propre si très long).
+- [ ] Total du jour = 0 → « 0 » unitée en teinte discrète ; total > 0 → valeur en gras inchangée ; badge « objectif atteint » inchangé.
+- [ ] Lint 0 erreur ; `render:check` au vert (cas mis à jour).
+
+#### M15-B — Heatmap annuelle : rectangle strict 12×5 (bord droit régulier)
+
+**Constat** : retours du test réel (« les mois qui se mettent pas tous à gauche, c'est pas beau »). Analyse du code : chaque ligne de mois commence bien en colonne 1 (cases + libellés alignés à gauche) ; l'irrégularité visible = le **bord droit dentelé** (4 ou 5 semaines par mois selon l'année). *À confirmer sur appareil après implémentation (capture demandée).*
+
+**Travaux** (rendu uniquement — `buildWeekGrid` **inchangée**) :
+1. `WeeklyGrid` (`Heatmap.tsx`) : chaque ligne de mois rendue sur **5 colonnes fixes** (max de lundis par mois = 5) — les semaines manquantes rendues en **cases vides neutres** : `<span>` non interactif, non focusable, `aria-hidden`, style niveau 0 (`bg-neutral-200 dark:bg-neutral-800`, mêmes coins). Grille = **rectangle strict 12×5 par année** (gutter 30 px + 5 × 14 px + gaps ≈ 116 px de large).
+2. « Tout temps » : les blocs annuels complets sont des rectangles 12×5 ; **années partielles (1ʳᵉ / dernière année de la fenêtre) : les mois absents de la fenêtre restent omis** (comme aujourd'hui) — leurs lignes présentes sont elles aussi sur 5 colonnes.
+3. Sélection / anneau / légende / libellés : **inchangés** (les cases vides ne sont ni tapables ni accessibles au clavier).
+
+**Critères d'acceptation M15-B** :
+- [ ] « Année » : 12 lignes × 5 colonnes — **rectangle complet, bords droits** ; aucun scroll horizontal à 360 px.
+- [ ] « Tout temps » : blocs annuels rectangles (années complètes) ; années partielles sans mois fantômes.
+- [ ] Cases vides **non interactives** (pas de tap, pas de focus clavier) ; tap/semaine/anneau/encart inchangés.
+- [ ] **Validation sur téléphone** (retour utilisateur : capture du « Année » après fix) ; lint 0 erreur ; `render:check` (grille 5 colonnes, cases vides non tapables).
+
+#### M15-C — Courbe : agrégation **automatique par semaine** en « Année » / « Tout temps »
+
+**Constat** : la courbe journalière sur « Année » (~365 points) est illisible (« beaucoup de mouvement de courbes illisibles ») — retours du test réel. Décision validée : agrégation **automatique** selon la période (pas de commutateur) — **Mois = journalier (inchangé)** ; **Année / Tout temps = hebdo**.
+
+**Travaux** :
+1. `lib/chart.ts` : fonction pure `buildWeeklyChartData(totalsByDate, goalOnWeek, period, ref, firstEntryDate)` → `WeekChartPoint[] = { weekStart ('YYYY-MM-DD' lundi), total (somme des 7 jours), goal (objectif / semaine) }` — même fenêtre que la journalière (`heatmapRange` / `heatmapRangeAll`, départ sur un lundi).
+2. `lib/goals.ts` : généraliser en `goalFieldOnDate(history, dateISO, field: 'goalDaily' | 'goalWeekly' | 'goalMonthly', current?)` (`goalOnDate` devient le wrapper `goalDaily` — API existante inchangée). **Objectif de la semaine = `goalWeekly` en vigueur le lundi de la semaine** (convention : chaque semaine est comparée à l'objectif en vigueur **au début** de la semaine).
+3. `SectionDetailView` : période `year` / `all` → points hebdo ; `month` → journalier (inchangé).
+4. `SectionChart` : prop `mode: 'day' | 'week'` — axe X = lundis (libellés FR compacts inchangés), **tooltip « Semaine du {date} »** (réutilisation `fr.heatmap.weekOf`) + total de la semaine + **objectif / semaine** (nouvelle chaîne `fr.chart.weekGoal`) si défini ; ligne d'objectif en escalier inchangée (sur le `goal` hebdo) ; état vide inchangé.
+5. `chart:check` étendu : somme des 7 jours ; semaine partielle aux bornes de la fenêtre (« all ») ; changement d'objectif / semaine en milieu de semaine → la semaine porte l'objectif du lundi ; pas de `goalWeekly` → pas de ligne ; « année » ≈ 52-53 points.
+
+**Critères d'acceptation M15-C** :
+- [ ] « Année » / « Tout temps » : 1 point = 1 semaine (~52-53 points/an) ; « Mois » : journalier **inchangé**.
+- [ ] Tooltip « Semaine du … » + total semaine + objectif / semaine ; ligne en escalier = objectif / semaine **de l'époque** (M13-C).
+- [ ] Lint 0 erreur ; `chart:check` + `render:check` au vert.
+
+#### M15-D — Page « Sections » dédiée (3ᵉ onglet : Aujourd'hui | **Sections** | Paramètres)
+
+**Constat** : la création / gestion des sections et groupes n'est accessible que via Paramètres — trop enfoui pour l'usage quotidien (« ce n'est pas ouf » — retours du test réel). Option validée : **page dédiée** (3ᵉ onglet).
+
+**Travaux** :
+1. `store/useStore` : `Tab = 'today' | 'sections' | 'settings'` + action `goSections()` (réinitialise `selectedSectionId` comme les autres onglets).
+2. `TabBar` : 3 items — icône « sections » (liste / dossiers), label `fr.tabs.sections` = « Sections ».
+3. Nouvelle vue `src/views/SectionsView.tsx` : **déplacement** depuis `SettingsView` — compteur « N active », liste des sections (SectionRow : édition, réordonnancement, badge archivée), hint objectif changé (`goalHint`, M13-C), bouton « + Ajouter une section » (SectionForm en vue push), bloc **Groupes** (`GroupList`). Comportement **identique**, aucun changement de logique.
+4. `SettingsView` : ne garde que **Données** (export/import), **Apparence**, **À propos** (sections + groupes + état `editing` + `goalHint` déplacés).
+5. `TodayView` : le CTA de l'état vide (aucune section) pointe vers l'onglet **« Sections »** (`goSections`) plutôt que Paramètres.
+6. i18n : `fr.tabs.sections` = « Sections » ; pas d'autre chaîne nouvelle (tout est déplacé).
+7. `render:check` : barre 3 onglets, navigation aujourd'hui → sections, rendu de la liste + groupes.
+
+**Critères d'acceptation M15-D** :
+- [ ] 3 onglets (Aujourd'hui | Sections | Paramètres) ; « Sections » = gestion complète (créer / réordonner / éditer / archiver + groupes) — **comportement identique** à avant.
+- [ ] Paramètres = Données / Apparence / À propos uniquement ; CTA de l'état vide d'« Aujourd'hui » → « Sections ».
+- [ ] Lint 0 erreur ; `render:check` au vert.
+
+**Post-M15 (backlog, non bloquant)** :
+- `fr.sectionForm.deleteConfirm` → vrai pluriel fonction de n (en attente depuis la v1).
+- Courbe **cumulée** commutable avec le journalier (M13-D backlog).
+- Stats / vue de niveau « groupe » (candidat v1.5).
+
 ## 7. Décisions de conception / notes (à respecter)
 
 - **Couleur de la heatmap** : intensité = valeur / **max de la période visible** (style GitHub), **+ repère distinct pour « objectif du jour atteint »**. *(Validé.)*
@@ -495,6 +583,10 @@ L'utilisateur a testé la v1.2 en conditions réelles. Retours :
 - **Courbe de progression (v1.2)** : alternative à la heatmap via un commutateur **persisté** ; **totaux journaliers** sur la période visible (pas de cumulé en v1.2 — backlog) ; **ligne d'objectif en pointillés, tracé en escalier** (historique M13-C) ; Recharts, responsive, tooltips FR. *(Validé avec l'utilisateur, revue v1.1.)*
 - **Historique replié (v1.2)** : dans la vue détail, la liste d'entrées est **repliée par défaut** derrière « Voir l'historique (N) » (lisibilité) ; pagination « Charger plus » conservée quand dépliée ; l'ajout d'entrée reste accessible au-dessus. *(Revue v1.1.)*
 - **Heatmap à granularité adaptative (v1.3, M14 ✅)** : la granularité suit la période — **Mois = jours** (grille verticale quotidienne, inchangée) ; **Année / Tout temps = semaines** (1 case = 1 semaine, **grille annuelle 12 lignes Jan→Déc** ; semaine rangée dans le mois de son lundi, colonne = sa position dans ce mois). Tout temps = **blocs annuels empilés** avec libellés (plafond 156 semaines inchangé). Intensité = **total semaine / max semaine** (mêmes 4 teintes) ; anneau = **≥ 1 jour de la semaine à l'objectif de l'époque** (M13-C) ; **tap semaine → encart** (total + 7 jours, re-tap ferme). Stats/jauges/courbe restent à la base **quotidienne**. *(Validé avec l'utilisateur, revue v1.2. — Correction à l'implémentation : le plan mentionnait « 13 colonnes / 14ᵉ colonne » mais un mois a au plus **5 lundis** → la grille a ≤ 5 colonnes ; le cas « 14ᵉ colonne » est géométriquement impossible.)*
+- **Carte « Aujourd'hui » compacte (v1.4)** : total du jour = 0 → afficher la **valeur 0 unitée en teinte discrète** (pas de texte « Aucune entrée ») — les cartes tiennent sur une ligne à 360 px. *(Validé avec l'utilisateur, revue v1.3.)*
+- **Heatmap annuelle en rectangle strict (v1.4)** : chaque mois rendu sur **5 colonnes fixes** (les semaines manquantes = cases vides neutres, non interactives) → **rectangle 12×5 par année**, bord droit régulier. *(Revue v1.3 — « les mois qui se mettent pas tous à gauche » ; diagnostic code = bord droit dentelé, à confirmer sur appareil.)*
+- **Courbe à granularité adaptative (v1.4)** : la granularité de la courbe suit la période, comme la heatmap (M14) — **Mois = journalier ; Année / Tout temps = hebdo** (1 point = 1 semaine) ; objectif de la semaine = **objectif / semaine en vigueur au lundi de la semaine** (historique M13-C) ; **automatique, sans commutateur**. *(Validé avec l'utilisateur, revue v1.3.)*
+- **Navigation 3 onglets (v1.4)** : **Aujourd'hui | Sections | Paramètres** — la **page « Sections » dédiée** porte la gestion des sections (créer / réordonner / éditer / archiver) et des groupes ; Paramètres ne garde que Données / Apparence / À propos ; le CTA de l'état vide d'« Aujourd'hui » pointe vers « Sections ». *(Validé avec l'utilisateur, revue v1.3.)*
 - **Spécificités iOS PWA** : icônes + meta tags, mode `standalone`, safe-area (encombrements de l'iPhone), tester l'installation et l'offline sur un vrai iPhone.
 - **Format des durées** : stockées en secondes, affichées en `h min` ou `min s` selon la grandeur.
 - **Robustesse React (M12-A)** : **aucun hook après un retour conditionnel** (rule of hooks, lint `react/rules-of-hooks: error`) + **ErrorBoundary** au sommet de l'app (jamais d'écran noir : une erreur de rendu affiche un écran d'erreur FR avec « Réessayer »). Le rendu React est couvert par `render:check` (DOM simulé), car les autres checks ne testent que les libs pures. *(Revue v1.)*
@@ -514,6 +606,7 @@ L'utilisateur a testé la v1.2 en conditions réelles. Retours :
 > **Critères v1.1 (M12)** : voir les critères d'acceptation de M12-A / M12-B / M12-C (section 6).
 > **Critères v1.2 (M13)** : voir les critères d'acceptation de M13-A / M13-B / M13-C / M13-D (section 6).
 > **Critères v1.3 (M14)** : voir les critères d'acceptation de M14 (section 6).
+> **Critères v1.4 (M15)** : voir les critères d'acceptation de M15-A / M15-B / M15-C / M15-D (section 6).
 
 ## 9. Identité de l'app (✅ validée)
 
@@ -536,9 +629,14 @@ L'utilisateur a testé la v1.2 en conditions réelles. Retours :
   - **M13-C** ✅ **historique des objectifs** (table `section_goals`, Dexie v3 no-op, `goalOnDate`, repères = objectif en vigueur le jour concerné, hint FR, backup v3) (commit `4f3b89c`)
   - **M13-D** ✅ **courbe de progression** (Recharts 3.11.3, totaux/jour, ligne d'objectif en escalier, commutateur persisté `comptons:chart`, état vide FR, PWA vérifiée — `chart:check` nouveau, 17 checks) (commit `4af4756`). *Rendu Recharts non simulable sous happy-dom (ResponsiveContainer 0 px) : la courbe elle-même est validée en lab ; la contrainte est consignée (critère M13-D).*
 - **M14 (v1.3) ✅ VALIDÉ (2026-12-27)** — heatmap à **granularité adaptative** : **Mois = jours** (grille verticale quotidienne M13-B, inchangée) ; **Année / Tout temps = semaines** (grille annuelle 12 lignes Jan→Déc, ~200 px, zéro scroll horizontal ; semaine rangée dans le mois de son lundi ; blocs annuels empilés avec libellés en « Tout temps », plafond 156 semaines inchangé ; anneau = ≥ 1 jour à l'objectif de l'époque M13-C ; drill-down semaine : encart total + 7 jours, re-tap ferme) (commit `95684db`). *Correction du plan consignée : un mois a au plus 5 lundis → la grille annuelle a ≤ 5 colonnes (pas 13-14) ; le mécanisme validé est inchangé.*
-- **Post-v1.3 (facultatif, non bloquant)** :
+- **M15 (v1.4) 📝 PLANIFIÉ — en attente d'implémentation** par l'agent « code », dans l'ordre A → B → C → D (revue v1.3, section 6) :
+  - **M15-A** carte « Aujourd'hui » compacte : « 0 » unitée en teinte discrète au lieu de « Aucune entrée » (fix saut de ligne à 360 px)
+  - **M15-B** heatmap annuelle en **rectangle strict 12×5** (semaines manquantes = cases vides neutres, bord droit régulier — diagnostic à confirmer sur appareil)
+  - **M15-C** **courbe agrégée par semaine** en « Année » / « Tout temps » (automatique ; objectif / semaine en vigueur au lundi de la semaine)
+  - **M15-D** **page « Sections » dédiée** (3ᵉ onglet ; gestion sections + groupes déplacée de Paramètres)
+- **Post-v1.4 (facultatif, non bloquant)** :
   - `fr.sectionForm.deleteConfirm` utilise la notation parenthésée « N entrée(s) seront définitivement supprimée(s) » → en faire un vrai pluriel fonction de n (cohérence avec `activeCount`, `streakValue`, `loadMoreCount`).
   - Courbe **cumulée** commutable avec le journalier (M13-D backlog).
-  - Stats / vue de niveau « groupe » (candidat v1.4, à confirmer avec l'utilisateur).
+  - Stats / vue de niveau « groupe » (candidat v1.5, à confirmer avec l'utilisateur).
 - **`PLAN.md` (à la racine du projet) est la source de vérité.**
 - Procédure : valider chaque milestone avant de passer au suivant ; consigner les rappels de revue sous le milestone concerné ; **`npm run lint` à 0 erreur à chaque étape livrée** (revue v1).
