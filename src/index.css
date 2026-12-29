@@ -8,11 +8,12 @@
    M11) — au lieu du prefers-color-scheme seul. */
 @custom-variant dark (&:where([data-theme=dark] *, [data-theme=dark]));
 
-/* Identité de l'app (PLAN.md §9) : accent émeraude #10b981 */
+/* Identité de l'app (PLAN.md §9) : accent orange #F77C34 — aligné sur le
+   logo final (dégradé #F77C34 → #BE571B), choix validé par l'utilisateur. */
 @theme {
-  --color-accent: #10b981;
-  --color-accent-dark: #059669;
-  --color-accent-soft: #d1fae5;
+  --color-accent: #F77C34;
+  --color-accent-dark: #BE571B;
+  --color-accent-soft: #FCE5D1;
   /* M17-B : Manrope (sobre, moins « standard/IA » que la police système). */
   --font-sans:
     'Manrope Variable',

@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary'
-import { seedIfEmpty } from './db/seed'
 import { applyTheme, loadTheme } from './lib/theme'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
@@ -21,9 +20,8 @@ function ServiceWorkerRegistrator() {
   return null
 }
 
-// Données de démonstration au premier lancement (M2) — non bloquant.
-void seedIfEmpty()
-
+// Premier lancement vide (revue v1.6+) : plus de données de démonstration —
+// l'utilisateur crée sa première section depuis l'écran d'accueil.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {/* M12-A : jamais d'écran noir — une erreur de rendu affiche un écran FR. */}

@@ -3,7 +3,8 @@
  * chemin de rendu complet (les autres checks ne testent que les libs pures).
  *
  * Environnement : happy-dom (DOM simulé) + fake-indexeddb (IndexedDB en
- * mémoire) + `seedIfEmpty` (données démo déterministes).
+ * mémoire) + `seedIfEmpty` (fixture déterministe de scripts/test-seed.ts —
+ * ex-données de démo M2, retirées du runtime : l'app démarre vide).
  *
  * Scénario 1 — navigation Aujourd'hui → détail → retour :
  *   1. monter l'app → assert vue « Aujourd'hui » : 3 cartes de sections
@@ -69,7 +70,7 @@ async function main(): Promise<void> {
   /* ---------------------------------------------------------------- */
   /* Imports du code de l'app (après installation des globals)         */
   /* ---------------------------------------------------------------- */
-  const { seedIfEmpty } = await import('../src/db/seed.ts')
+  const { seedIfEmpty } = await import('./test-seed.ts')
   const App = (await import('../src/App.tsx')).default
   const ErrorBoundary = (await import('../src/components/ErrorBoundary.tsx')).default
   const { createRoot } = await import('react-dom/client')

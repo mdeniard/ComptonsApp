@@ -103,6 +103,7 @@ Voir [PLAN.md](./PLAN.md) — milestones M1 → M17, tous validés (**v1.6 compl
 ## Identité
 
 - Nom : **Comptons**
-- Couleur d'accent : émeraude `#10b981`
-- Icône : 3 barres d'histogramme blanches (petite → grande → moyenne) sur fond dégradé émeraude
+- Couleur d'accent : orange `#F77C34` (alignée sur le logo)
+- Icône : logo dessiné par l'utilisateur — 3 barres d'histogramme blanches (petite → grande → moyenne, coins arrondis) sur fond dégradé orange `#F77C34 → #BE571B`
 - Police : **Manrope** (auto-hébergée en woff2, pré-cachée — 100 % offline)
+- Premier lancement : l'app démarre **vide** — aucune donnée d'exemple, la première section se crée depuis l'onglet « Sections »

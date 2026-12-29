@@ -16,7 +16,7 @@ import { Icon } from './Icon'
 
 /** Palette de couleurs proposées (défaut = accent de l'app). */
 export const COLOR_PALETTE = [
-  '#10b981',
+  '#F77C34',
   '#0ea5e9',
   '#6366f1',
   '#f59e0b',

@@ -17,7 +17,7 @@ const dayFormat = new Intl.DateTimeFormat('fr-FR', {
  * Vue « Aujourd'hui » (PLAN.md §5, M3).
  *
  * Les lectures passent par `useLiveQuery` (dexie-react-hooks) : chaque
- * écriture dans IndexedDB (ajout d'entrée, seed, modification…) ré-exécute
+ * écriture dans IndexedDB (ajout d'entrée, modification…) ré-exécute
  * automatiquement les requêtes et met à jour l'UI en direct.
  *
  * M11 (revue M3 « passe minuit ») : `useToday()` met à jour la date à minuit
@@ -29,7 +29,7 @@ export default function TodayView() {
   const today = useToday()
   const dateLabel = dayFormat.format(new Date(today + 'T00:00:00'))
 
-  // Sections actives (non archivées), triées — réactif (seed inclus).
+  // Sections actives (non archivées), triées — réactif.
   const sections = useLiveQuery(() => listSections(), [])
   // M12-C : groupes (triés `sortIndex`) — sans groupe, la vue est
   // visuellement identique à la v1.

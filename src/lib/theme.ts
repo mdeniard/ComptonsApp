@@ -42,7 +42,7 @@ export function applyTheme(theme: Theme): void {
   const effective = resolveTheme(theme)
   document.documentElement.dataset.theme = effective
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', effective === 'dark' ? '#0a0a0a' : '#10b981')
+  if (meta) meta.setAttribute('content', effective === 'dark' ? '#0a0a0a' : '#F77C34')
 }
 
 /**

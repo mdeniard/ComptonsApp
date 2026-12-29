@@ -57,7 +57,7 @@ export default function SectionChart({
   /** M17-D : 'line' = courbe (ligne + aire, défaut) ; 'histogram' = barres. */
   kind?: 'line' | 'histogram'
 }) {
-  const base = color ?? '#10b981'
+  const base = color ?? '#F77C34'
   // id de dégradé unique (useId contient des « : » interdits dans url(#…)).
   const gradId = `chartFill${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const dataKey = mode === 'week' ? 'weekStart' : 'date'

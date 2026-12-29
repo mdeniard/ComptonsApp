@@ -72,7 +72,7 @@ const idTractions = await createSection({
   type: 'count',
   unit: 'reps',
   icon: '💪',
-  color: '#10b981',
+  color: '#F77C34',
   goalDaily: 30,
   sortIndex: 0,
   archived: false,

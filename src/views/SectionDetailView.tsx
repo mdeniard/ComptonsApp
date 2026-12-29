@@ -530,7 +530,7 @@ function ChartSwitch({ value, onChange }: { value: ChartType; onChange: (t: Char
 }
 
 function Legend({ color, weekly }: { color?: string; weekly?: boolean }) {
-  const base = color ?? '#10b981'
+  const base = color ?? '#F77C34'
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-neutral-400 dark:text-neutral-500">
       <span className="flex items-center gap-1">

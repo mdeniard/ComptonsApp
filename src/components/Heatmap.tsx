@@ -88,7 +88,7 @@ function DailyGrid({
   onSelect?: (date: string | null) => void
 }) {
   const levels = useMemo(() => intensityLevels(days), [days])
-  const base = section.color ?? '#10b981'
+  const base = section.color ?? '#F77C34'
 
   // Semaines (lignes) : chunks de 7 jours (la grille commence un lundi).
   const weeks = useMemo(() => {
@@ -258,7 +258,7 @@ function WeeklyGrid({
   selectedWeek?: string | null
   onSelectWeek?: (weekStart: string | null) => void
 }) {
-  const base = section.color ?? '#10b981'
+  const base = section.color ?? '#F77C34'
   const goalRing = goalMarkerColor(base)
   const isDark = useEffectiveTheme() === 'dark'
   const selectionRing = isDark ? '#f5f5f5' : '#171717'

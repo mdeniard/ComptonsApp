@@ -71,9 +71,9 @@ check('objectif atteint flag', d2.find((d) => d.date === dayA)?.goalReached === 
 check('objectif non atteint', d2.find((d) => d.date === dayC)?.goalReached === false)
 
 // 4. Couleurs
-check('niveau 0 = gris', levelColor(0, '#10b981') === '#e5e7eb')
-check('niveau 4 = base', levelColor(4, '#10b981') === '#10b981')
-check('repère = base assombrie', goalMarkerColor('#10b981').startsWith('#'))
+check('niveau 0 = gris', levelColor(0, '#F77C34') === '#e5e7eb')
+check('niveau 4 = base', levelColor(4, '#F77C34') === '#F77C34')
+check('repère = base assombrie', goalMarkerColor('#F77C34').startsWith('#'))
 
 /* ------------------------------------------------------------------ */
 // 5. Période « Tout temps » (M12-B) : fenêtre bornée par la 1ʳᵉ entrée,

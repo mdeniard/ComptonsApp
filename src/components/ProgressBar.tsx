@@ -10,7 +10,7 @@ interface ProgressBarProps {
 }
 
 /** Jauge de progression (vue Aujourd'hui, objectifs — PLAN.md §4/§5). */
-export default function ProgressBar({ value, max, color = '#10b981' }: ProgressBarProps) {
+export default function ProgressBar({ value, max, color = '#F77C34' }: ProgressBarProps) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
   const reached = max > 0 && value >= max
 
@@ -24,7 +24,7 @@ export default function ProgressBar({ value, max, color = '#10b981' }: ProgressB
     >
       <div
         className="h-full rounded-full transition-[width] duration-300"
-        style={{ width: `${pct}%`, background: reached ? '#059669' : color }}
+        style={{ width: `${pct}%`, background: reached ? '#BE571B' : color }}
       />
     </div>
   )

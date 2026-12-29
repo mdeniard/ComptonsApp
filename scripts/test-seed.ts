@@ -1,22 +1,20 @@
 /**
- * Données de démonstration (PLAN.md §4, M2) : au premier lancement de l'app,
- * 3 sections typées + ~60 jours d'entrées réalistes sont créées pour que
- * l'utilisateur voit immédiatement la forme du produit.
+ * Fixture de données pour `render:check` (et tout futur check qui a besoin
+ * de sections + historique déterministes).
  *
- * Règles :
- * - Ne se lance qu'UNE fois : un marqueur localStorage évite de re-seeder
- *   si l'utilisateur supprime toutes ses sections.
- * - Génération **déterministe** (PRNG à graine fixe) : mêmes données à
- *   chaque premier lancement, ce qui facilite le test.
- * - Ce sont de vraies données : l'utilisateur peut tout archiver/supprimer
- *   normalement (M4).
+ * Origine : c'était le seed de démonstration M2, chargé au premier lancement
+ * de l'app (`src/db/seed.ts`). Supprimé du runtime à la demande de
+ * l'utilisateur (revue v1.6+) : **le premier lancement démarre vide** —
+ * l'app ne crée plus aucune section d'exemple.
+ *
+ * La génération est **déterministe** (PRNG à graine fixe) : mêmes données à
+ * chaque exécution du check, ce qui facilite le test.
+ *
+ * Usage : importé par scripts/render-check.tsx (bundler esbuild).
  */
-import { createSection, db } from './dexie'
-import { dateAndTimeToMs, shiftDate, todayISO } from '../lib/dates'
-import { STORAGE_KEYS } from '../lib/storage'
-import type { Entry, Section } from '../types'
-
-const SEED_FLAG = STORAGE_KEYS.seeded
+import { createSection, db } from '../src/db/dexie'
+import { dateAndTimeToMs, shiftDate, todayISO } from '../src/lib/dates'
+import type { Entry, Section } from '../src/types'
 
 /** PRNG déterministe (mulberry32). */
 function mulberry32(seed: number) {
@@ -50,7 +48,7 @@ const DEMO_SECTIONS: DemoSectionSpec[] = [
       type: 'count',
       unit: 'reps',
       icon: '💪',
-      color: '#10b981',
+      color: '#F77C34',
       goalDaily: 30,
       goalWeekly: 200,
       goalMonthly: 800,
@@ -111,18 +109,13 @@ const DEMO_SECTIONS: DemoSectionSpec[] = [
 const HISTORY_DAYS = 60
 
 /**
- * Sème les données démo si la base est vierge.
- * @returns true si des données démo ont été créées.
+ * Crée les 3 sections de test + 60 jours d'entrées déterministes,
+ * si la base est vierge.
+ * @returns true si des données de test ont été créées.
  */
 export async function seedIfEmpty(): Promise<boolean> {
-  const storage = globalThis.localStorage
-  if (storage?.getItem(SEED_FLAG)) return false
-
   const existing = await db.sections.count()
-  if (existing > 0) {
-    storage?.setItem(SEED_FLAG, '1')
-    return false
-  }
+  if (existing > 0) return false
 
   const rnd = mulberry32(20261224)
   const today = todayISO()
@@ -153,9 +146,8 @@ export async function seedIfEmpty(): Promise<boolean> {
     }
   })
 
-  storage?.setItem(SEED_FLAG, '1')
   console.info(
-    `[Comptons] Données démo chargées : ${DEMO_SECTIONS.length} sections, ~${HISTORY_DAYS} jours d'historique.`,
+    `[render:check] Données de test chargées : ${DEMO_SECTIONS.length} sections, ~${HISTORY_DAYS} jours d'historique.`,
   )
   return true
 }

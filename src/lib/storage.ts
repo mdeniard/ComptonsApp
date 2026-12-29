@@ -3,8 +3,6 @@
  * identifiants dupliqués / fautes de frappe.
  */
 export const STORAGE_KEYS = {
-  /** Données de démo insérées (M2). */
-  seeded: 'comptons:seeded',
   /** Choix de thème : 'system' | 'light' | 'dark' (M11). */
   theme: 'comptons:theme',
   /** Onboarding déjà vu (M11). */
