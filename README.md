@@ -22,7 +22,7 @@ PWA de comptage **flexible** : suivez n'importe quoi (tractions, gainage, calori
 - **Groupes de sections** (regroupement visuel) : organiser « Aujourd'hui » en en-têtes (sport, alimentation…), attribuable depuis la fiche section
 - **Objectifs** jour / semaine / mois par section, avec jauges de progression
 - **Historique** paginé groupé par jour, édition / suppression
-- **Export / import** : backup JSON complet (fusion ou remplacement) + export CSV (convention Excel française)
+- **Export / import** : backup JSON complet (fusion ou remplacement) + export CSV (convention Excel française) + **réinitialisation de l'application** (confirmation 2 taps : efface toutes les données locales et les réglages, comme au premier lancement)
 - **Onboarding** au 1er lancement, suggestion d'installation PWA (bouton natif sur Android, instructions sur iOS)
 
 ## Stack
@@ -63,7 +63,7 @@ npm run chart:check     # courbe de progression : fenêtre, totaux/jour, ligne d
 npm run aggregate:check # stats : total, moyenne, record, série (dont all time)
 npm run export:check    # export / import JSON v3 (groupes + objectifs) + CSV (évasions, validation, compat v1/v2)
 npm run stopwatch:check # chronomètre : pause, reprise, horloge qui recule
-npm run render:check    # rendu React réel (happy-dom) : navigation (3 onglets, page Sections), heatmap quotidienne + hebdo (commutateur, drill-down semaine, rectangle 12×5), groupes, changement d'objectif, courbe (dont hebdo), ErrorBoundary
+npm run render:check    # rendu React réel (happy-dom, 89 checks) : navigation (3 onglets, page Sections), heatmap quotidienne + hebdo (commutateur, drill-down semaine, rectangle 12×5), groupes, changement d'objectif, courbe (dont hebdo + histogramme), ErrorBoundary, réinitialisation
 npm run offline:check   # intégrité du précache (à lancer après npm run build)
 ```
 
@@ -74,6 +74,7 @@ npm run offline:check   # intégrité du précache (à lancer après npm run bui
 - Les données sont stockées **uniquement** dans l'**IndexedDB** de l'appareil — pas de serveur, pas de compte, pas d'analytics.
 - **Sauvegarde** : export **JSON** (backup complet : groupes + sections + historique des objectifs + entrées, format v3) et export **CSV** (entrées, convention Excel FR) dans Paramètres → Données.
 - **Import** : backup JSON avec validation stricte, mode **fusion** (upsert) ou **remplacement** ; les backups v1/v2 (sans historique d'objectifs) restent importables.
+- **Réinitialisation** : Paramètres → Données → « Réinitialiser l'application » (confirmation 2 taps) — efface la base entière et les réglages, comme au premier lancement. Pensez à exporter un backup au préalable.
 - Chaque appareil / navigateur a « sa » base : pour migrer, exporter un backup sur l'ancien appareil, l'importer sur le nouveau.
 
 ## Déploiement (Netlify)

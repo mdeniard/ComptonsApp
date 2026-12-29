@@ -530,6 +530,51 @@ async function main(): Promise<void> {
   check('M15-E : « À propos » nom + tagline à côté du logo', bodyText().includes('Comptons'))
 
   /* ---------------------------------------------------------------- */
+  console.log('\n11. Réinitialisation (M17-F) : danger zone → confirmation 2 taps → base vierge')
+  // L'app est déjà sur l'onglet « Paramètres » (scénario 10).
+  const resetBtn = Array.from(document.querySelectorAll('main button')).find(
+    (b) => (b.textContent ?? '').includes('Réinitialiser l’application'),
+  )
+  check('Paramètres → Données : « Réinitialiser l’application » présent', resetBtn !== undefined)
+  click(resetBtn ?? null)
+
+  const resetPanelShown = await waitFor(() => bodyText().includes('Tout effacer ?'))
+  check('réinitialisation : panneau de confirmation 2 taps affiché', resetPanelShown)
+  const confirmReset = Array.from(document.querySelectorAll('main button')).find(
+    (b) => (b.textContent ?? '').trim() === 'Oui, tout effacer',
+  )
+  check('réinitialisation : bouton « Oui, tout effacer » présent', confirmReset !== undefined)
+  click(confirmReset ?? null)
+
+  // Attend la fin de la transaction de réinitialisation (le clic est
+  // fire-and-forget) : poll des compteurs jusqu'à ce que tout soit à 0.
+  const waitDbEmpty = async (): Promise<number[]> => {
+    let counts: number[] = []
+    for (let i = 0; i < 400; i++) {
+      counts = await Promise.all(db.tables.map((t) => t.count()))
+      if (counts.every((n) => n === 0)) return counts
+      await new Promise((r) => setTimeout(r, 25))
+    }
+    return counts
+  }
+  const allCounts = await waitDbEmpty()
+  check(
+    'réinitialisation : base vierge (toutes les tables vides)',
+    allCounts.length > 0 && allCounts.every((n) => n === 0),
+  )
+  const settingsCleared = await waitFor(
+    () => localStorage.getItem('comptons:onboarded') === null,
+  )
+  check('réinitialisation : réglages effacés (drapeau onboarding retiré)', settingsCleared)
+
+  // L'app revient sur « Aujourd'hui » : l'état vide est la confirmation visible.
+  const emptyAfterReset = await waitFor(() => bodyText().includes('Aucune section'))
+  check(
+    'après réinitialisation : état vide « Aujourd’hui » + CTA « Sections »',
+    emptyAfterReset && bodyText().includes('Ouvrir « Sections »'),
+  )
+
+  /* ---------------------------------------------------------------- */
   console.log(fail === 0 ? `✅ render: OK (${pass} checks)` : `❌ ${fail} échec(s)`)
   process.exit(fail === 0 ? 0 : 1)
 }

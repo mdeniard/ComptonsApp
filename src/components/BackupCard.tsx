@@ -1,6 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { db, resetApp } from '../db/dexie'
 import { fr } from '../i18n/fr'
 import { todayISO } from '../lib/dates'
+import { STORAGE_KEYS } from '../lib/storage'
 import {
   buildBackupJSON,
   buildCSV,
@@ -9,6 +11,7 @@ import {
   type ComptonsBackup,
   type ImportMode,
 } from '../lib/exportImport'
+import { useStore } from '../store/useStore'
 
 const exportedDateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' })
 
@@ -19,11 +22,16 @@ const exportedDateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium
  */
 export default function BackupCard() {
   const fileRef = useRef<HTMLInputElement>(null)
+  const goToday = useStore((s) => s.goToday)
   const [pending, setPending] = useState<ComptonsBackup | null>(null)
   const [mode, setMode] = useState<ImportMode>('merge')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Réinitialisation (danger zone) : confirmation 2 taps (comme la
+  // suppression de groupe), puis base + réglages effacés.
+  const [resetConfirm, setResetConfirm] = useState(false)
+  const [resetBusy, setResetBusy] = useState(false)
 
   function download(filename: string, content: string, mime: string) {
     const blob = new Blob([content], { type: mime })
@@ -82,6 +90,29 @@ export default function BackupCard() {
       setError(fr.data.importFailed)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function onConfirmReset() {
+    if (resetBusy) return
+    setResetBusy(true)
+    try {
+      await resetApp()
+      // Réglages de l'app effacés aussi : l'écran d'accueil se réaffiche
+      // au prochain chargement (comportement « premier lancement »).
+      for (const key of Object.values(STORAGE_KEYS)) localStorage.removeItem(key)
+      setResetConfirm(false)
+      setSuccess(fr.data.resetDone)
+      // Retour à « Aujourd'hui » : l'état vide est la confirmation visible.
+      goToday()
+      // Garde-fou : si des résidus restaient (panne partielle), ils sont
+      // signalés dans la console (pas de ré-essaie automatique).
+      const rest = await Promise.all(db.tables.map((t) => t.count()))
+      if (rest.some((n) => n > 0)) {
+        console.error('[Comptons] Réinitialisation incomplète :', rest)
+      }
+    } finally {
+      setResetBusy(false)
     }
   }
 
@@ -216,6 +247,45 @@ export default function BackupCard() {
               }`}
             >
               {fr.data.importConfirm}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="my-3 border-t border-neutral-100 dark:border-neutral-800" />
+
+      {/* Réinitialisation (danger zone) */}
+      <button
+        type="button"
+        onClick={() => setResetConfirm(true)}
+        className="w-full rounded-xl border border-red-200 px-3 py-2.5 text-left text-sm font-semibold text-red-700 transition-colors active:bg-red-50 dark:border-red-900/60 dark:text-red-300 dark:active:bg-red-900/20"
+      >
+        🗑 {fr.data.resetBtn}
+      </button>
+      <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">{fr.data.resetHint}</p>
+
+      {resetConfirm && (
+        <div className="mt-3 space-y-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900/60 dark:bg-red-900/20">
+          <p className="text-sm font-semibold text-red-800 dark:text-red-200">
+            {fr.data.resetConfirmTitle}
+          </p>
+          <p className="text-xs text-red-700 dark:text-red-300">{fr.data.resetConfirmText}</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={resetBusy}
+              onClick={() => setResetConfirm(false)}
+              className="flex-1 rounded-xl border border-neutral-200 py-2 text-sm font-semibold text-neutral-600 transition-colors active:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-300 dark:active:bg-neutral-700"
+            >
+              {fr.common.cancel}
+            </button>
+            <button
+              type="button"
+              disabled={resetBusy}
+              onClick={() => void onConfirmReset()}
+              className="flex-1 rounded-xl bg-red-600 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-500 disabled:opacity-50"
+            >
+              {fr.data.resetConfirmBtn}
             </button>
           </div>
         </div>

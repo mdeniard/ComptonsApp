@@ -3,9 +3,10 @@
  *
  * Design : logo final — **3 barres d'histogramme blanches**
  * (rectangles arrondis, alignées en bas) sur fond dégradé **orange**,
- * dessinées **manuellement par l'utilisateur** (`logo-proposals/logofinal.png`,
- * 1000×1000). La géométrie est mesurée à partir de ce fichier et reproduite
- * ici en espace design 64×64 (mêmes coordonnées que public/favicon.svg).
+ * dessinées **manuellement par l'utilisateur** (source :
+ * `logo-source/logofinal.png`, 1000×1000, gitignoré). La géométrie est
+ * mesurée à partir de ce fichier et reproduite ici en espace design 64×64
+ * (mêmes coordonnées que public/favicon.svg).
  *
  * Historique du logo : grille 4×4 « heatmap » (v1, bug de rendu → entailles
  * en croix, fix M15-E) → « tally » (M15-E, refusé en revue v1.4) → grille 4×4

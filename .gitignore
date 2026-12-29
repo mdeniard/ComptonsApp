@@ -12,8 +12,8 @@ dist
 dist-ssr
 *.local
 
-# Proposals logo exploratoires (dossier temporaire, hors versionning)
-logo-proposals
+# Source du logo (dessin original de l'utilisateur, géométrie des icônes)
+logo-source
 
 # Editor directories and files
 .vscode/*

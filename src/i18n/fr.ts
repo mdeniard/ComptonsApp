@@ -164,6 +164,14 @@ export const fr = {
     importSuccess: (what: string) => `Import réussi : ${what}.`,
     importFailed: 'L’import a échoué. Aucune donnée n’a été modifiée.',
     fileReadError: 'Impossible de lire ce fichier.',
+    resetBtn: 'Réinitialiser l’application',
+    resetHint:
+      'Efface définitivement toutes les données locales (sections, entrées, groupes, objectifs) et les réglages, comme au premier lancement.',
+    resetConfirmTitle: 'Tout effacer ?',
+    resetConfirmText:
+      'Cette action est définitive : toutes les données locales et les réglages seront supprimés. Pensez à exporter un backup au préalable.',
+    resetConfirmBtn: 'Oui, tout effacer',
+    resetDone: 'Application réinitialisée — l’écran d’accueil se réaffichera au prochain chargement.',
   },
 
   stopwatch: {

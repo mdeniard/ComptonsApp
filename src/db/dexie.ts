@@ -310,3 +310,19 @@ export function entriesForSectionAndDate(sectionId: number, date: string) {
 export function countEntriesForSection(sectionId: number) {
   return db.entries.where('sectionId').equals(sectionId).count()
 }
+
+/* ------------------------------------------------------------------ */
+/* Maintenance                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Vide TOUTES les tables de la base (réinitialisation de l'application —
+ * Paramètres → Données). Un seul état de la base : vierge, comme au
+ * premier lancement. Les réglages localStorage (thème, onboarding, …)
+ * sont nettoyés par l'appelant.
+ */
+export async function resetApp(): Promise<void> {
+  await db.transaction('rw', db.tables, async () => {
+    for (const t of db.tables) await t.clear()
+  })
+}
