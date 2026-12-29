@@ -33,7 +33,7 @@ export default defineConfig(() => ({
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#ffffff',
-        theme_color: '#10b981',
+        theme_color: '#F77C34',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -47,6 +47,13 @@ export default defineConfig(() => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'], // woff2 = police Manrope (M17-B, offline)
+        // Le favicon (icône d'onglet) n'est PAS pré-caché : le SW installé
+        // sur l'appareil servirait sinon l'ancienne révision après un
+        // déploiement (icône d'onglet obsolète jusqu'à réactivation du SW).
+        // Le navigateur le demande au réseau + cache HTTP ; l'app en
+        // standalone n'a pas d'onglet, et les <img> in-app survivent hors
+        // ligne via le cache HTTP (1ʳᵉ visite toujours en ligne).
+        globIgnores: ['favicon.svg'],
         navigateFallback: '/index.html',
       },
     }),

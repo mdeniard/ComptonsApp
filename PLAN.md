@@ -753,8 +753,12 @@ L'utilisateur a testé la v1.5 (build M16-A/B/C). Retours :
 - [x] Icônes fidèles au dessin de l'utilisateur (comparaison pixel `icon-512` vs `logofinal.png` : 0.89 % diff = anti-aliasing) ; `npm run icons` idempotent.
 - [x] Accent UI aligné sur le logo (orange partout : tokens, theme-color, couleurs par défaut, palette).
 - [x] Premier lancement sans données de démo ; `render:check` 83 checks au vert avec la fixture `test-seed.ts`.
-- [x] Batterie complète : lint 0 erreur, build OK, offline 16 fichiers 100 %, db 88, heatmap/chart/aggregate/export/stopwatch OK.
+- [x] Batterie complète : lint 0 erreur, build OK, offline 100 %, db 88, heatmap/chart/aggregate/export/stopwatch OK.
 - [x] **Validation sur iPhone** : redéploiement + retrait/réajout de l'app → icône orange sur l'écran d'accueil + accent orange visible. *(À faire — redéploiement Netlify + retrait/réajout sur l'iPhone de l'utilisateur, avec la revue v1.6.)*
+
+**Fix post-livraison (revue : « l'icône en haut de la page n'a pas été mise à jour »)** :
+1. **`theme_color` encore émeraude** dans le manifest PWA (`vite.config.ts`) et la meta initiale `index.html` — oubli de la bascule orange → `#F77C34` (la meta dynamique de `theme.ts` était déjà à jour).
+2. **Favicon épinglé par le service worker** : `favicon.svg` était pré-caché (glob `**/*.svg`) → le SW installé sur l'appareil servait l'ancienne révision à l'onglet navigateur après déploiement (jusqu'à réactivation du SW). **Remède** : `favicon.svg` exclu du précache (`globIgnores`) — l'icône d'onglet est demandée au réseau + cache HTTP du navigateur ; l'app standalone n'a pas d'onglet, et les `<img src="/favicon.svg">` in-app (onboarding / « À propos ») survivent hors ligne via le cache HTTP (1ʳᵉ visite toujours en ligne). `precache-check.mjs` : exception documentée (15 fichiers pré-cachés au lieu de 16).
 
 ## 7. Décisions de conception / notes (à respecter)
 
@@ -843,6 +847,7 @@ L'utilisateur a testé la v1.5 (build M16-A/B/C). Retours :
   - **M17-D** ✅ courbe : **option « Histogramme »** (3ᵉ type Heatmap | Courbe | Histogramme persisté ; ComposedChart Bar + ligne d'objectif escalier inchangée, mêmes points, tooltip FR) (commit `c515842`)
   - **Révision logo post-v1.6** ✅ **18/42/30** (petite → grande → moyenne, l'ordre demandé « milieu la plus grande, droite deuxième » ; galerie de 6 directions alternatives explorée, non retenue) → **version compacte E2 finale** (barres 14 / gaps 6 / marges 5, hauteurs 20/48/34, base 58 — « un peu moins d'espaces vides ») ; mockups **D1 puis E2 validés**, favicon + 4 PNGs régénérés à chaque étape (icon-512 byte-identique au dernier mockup validé) ; dossier de propositions `logo-proposals/` (gitignoré)
   - **M17-E** ✅ **logo final (dessin utilisateur) + accent orange + premier lancement vide** : orange dessiné par l'utilisateur (`logofinal.png`, gitignoré) remplace l'E2 émeraude — 3 barres petites → grande → moyenne, coins arrondis r 4.64/64, dégradé `#F77C34 → #BE571B` ; géométrie **mesurée sur le fichier** (crossing 50 %), `favicon.svg` + `generate-icons.mjs` reconstruits (rectangles arrondis, non capsules), 4 PNGs régénérés, **fidélité vérifiée par comparaison pixel** (icon-512 vs logofinal : 0.89 % diff = anti-aliasing) ; accent UI **émeraude → orange** (`#F77C34`/`#BE571B`/`#FCE5D1` : tokens, theme-color, couleurs par défaut, palette) ; **premier lancement vide** (seed démo M2 retiré du runtime → fixture `scripts/test-seed.ts` pour `render:check`, 83 checks conservés) ; batterie complète au vert
+  - **Fix M17-E (revue)** ✅ icône d'onglet navigateur obsolète après déploiement : (1) `theme_color` manifest + meta initiale encore émeraude → `#F77C34` ; (2) `favicon.svg` retiré du précache SW (`globIgnores`) — l'ancienne révision ne peut plus être épinglée par le SW installé ; exception documentée dans `precache-check.mjs` (15 fichiers)
 - **Post-v1.6 (facultatif, non bloquant)** :
   - `fr.sectionForm.deleteConfirm` utilise la notation parenthésée « N entrée(s) seront définitivement supprimée(s) » → en faire un vrai pluriel fonction de n (cohérence avec `activeCount`, `streakValue`, `loadMoreCount`).
   - Courbe **cumulée** commutable avec le journalier (M13-D backlog).

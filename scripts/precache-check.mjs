@@ -28,9 +28,13 @@ function walk(dir) {
 
 const files = walk(dist).filter((f) => {
   const b = f.split('/').pop()
+  const rel = f.slice(dist.length + 1)
   // Exclure le service worker et le RUNTIME Workbox (dist/workbox-<hash>.js),
   // pas le chunk assets/workbox-window.* (partie du bundle applicatif).
-  return b !== 'sw.js' && !/^workbox-[0-9a-f]+\.js$/.test(b)
+  // favicon.svg : volontairement HORS du précache (vite.config.ts —
+  // l'icône d'onglet ne doit pas être épinglée sur l'ancienne révision
+  // par le SW ; le cache HTTP du navigateur suffit).
+  return b !== 'sw.js' && !/^workbox-[0-9a-f]+\.js$/.test(b) && rel !== 'favicon.svg'
 })
 
 let fail = 0
