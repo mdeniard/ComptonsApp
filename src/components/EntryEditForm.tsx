@@ -1,30 +1,43 @@
 import { useState } from 'react'
+import { parseISO } from 'date-fns'
 import { fr } from '../i18n/fr'
+import { todayISO } from '../lib/dates'
 import type { Entry, Section } from '../types'
 import NumberStepper from './NumberStepper'
 
 interface EntryEditFormProps {
   section: Section
   entry: Entry
-  /** Renvoie les champs modifiés (valeur en unité de base, horaire, note). */
-  onSave: (data: { value: number; time?: string; note?: string }) => void
+  /** Renvoie les champs modifiés (valeur en unité de base, date, horaire, note). */
+  onSave: (data: { value: number; date: string; time?: string; note?: string }) => void
   onCancel: () => void
 }
 
+const shortDayFormat = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+})
+
 /**
  * Formulaire d'édition d'une entrée existante (PLAN.md §6-M6).
+ *
+ * M17-G (rattrapage) : la **date** est modifiable (aujourd'hui ou passée)
+ * — permet de corriger une entrée saisie au mauvais jour.
  *
  * Pour les sections `duration` : saisie **min + sec** (rappel de revue M3 —
  * précision sub-minute ; le stockage est en secondes, unité de base).
  */
 export default function EntryEditForm({ section, entry, onSave, onCancel }: EntryEditFormProps) {
   const isDuration = section.type === 'duration'
+  const today = todayISO()
 
   const [value, setValue] = useState(entry.value)
   const [minutes, setMinutes] = useState(isDuration ? Math.floor(entry.value / 60) : 0)
   const [seconds, setSeconds] = useState(isDuration ? entry.value % 60 : 0)
   const [time, setTime] = useState(entry.time ?? '')
   const [note, setNote] = useState(entry.note ?? '')
+  const [date, setDate] = useState(entry.date)
 
   const baseValue = isDuration ? minutes * 60 + seconds : value
 
@@ -34,7 +47,9 @@ export default function EntryEditForm({ section, entry, onSave, onCancel }: Entr
       onSubmit={(e) => {
         e.preventDefault()
         if (baseValue < 0) return
-        onSave({ value: baseValue, time: time || undefined, note: note.trim() || undefined })
+        // Garde-fou : date vide ou future → la date d'origine.
+        const d = !date || date > today ? entry.date : date
+        onSave({ value: baseValue, date: d, time: time || undefined, note: note.trim() || undefined })
       }}
     >
       <div>
@@ -71,6 +86,22 @@ export default function EntryEditForm({ section, entry, onSave, onCancel }: Entr
       </div>
 
       <div className="flex gap-3">
+        <div className="flex-1">
+          <label
+            htmlFor={`edit-date-${entry.id}`}
+            className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
+            {fr.history.editForm.dateLabel}
+          </label>
+          <input
+            id={`edit-date-${entry.id}`}
+            type="date"
+            value={date}
+            max={today}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-accent dark:border-neutral-700"
+          />
+        </div>
         <div className="w-32">
           <label
             htmlFor={`edit-time-${entry.id}`}
@@ -86,21 +117,27 @@ export default function EntryEditForm({ section, entry, onSave, onCancel }: Entr
             className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-accent dark:border-neutral-700"
           />
         </div>
-        <div className="flex-1">
-          <label
-            htmlFor={`edit-note-${entry.id}`}
-            className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
-          >
-            {fr.today.form.noteLabel}
-          </label>
-          <input
-            id={`edit-note-${entry.id}`}
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-accent dark:border-neutral-700"
-          />
-        </div>
+      </div>
+      {date !== entry.date && (
+        <p className="-mt-1 text-xs text-accent-dark dark:text-accent" aria-live="polite">
+          {fr.history.editForm.dateHint(shortDayFormat.format(parseISO(date)))}
+        </p>
+      )}
+
+      <div>
+        <label
+          htmlFor={`edit-note-${entry.id}`}
+          className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+        >
+          {fr.today.form.noteLabel}
+        </label>
+        <input
+          id={`edit-note-${entry.id}`}
+          type="text"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          className="w-full rounded-xl border border-neutral-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-accent dark:border-neutral-700"
+        />
       </div>
 
       <div className="flex gap-2">

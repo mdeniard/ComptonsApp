@@ -12,7 +12,7 @@ PWA de comptage **flexible** : suivez n'importe quoi (tractions, gainage, calori
 ## Fonctionnalités
 
 - **Sections typées libre-service** : compteur (tractions…), durée (gainage…), quantité (eau, calories…) — chacune avec son unité, son icône, sa couleur
-- **Ajout d'entrées** : valeur + horaire + note optionnelle ; valeurs rapides (+5 / +10 / +20) sur la vue « Aujourd'hui »
+- **Ajout d'entrées** : valeur + horaire + note optionnelle ; valeurs rapides (+5 / +10 / +20) sur la vue « Aujourd'hui » ; **date modifiable** (rattrapage — ajouter ou déplacer une entrée vers un jour passé, l'avenir est refusé)
 - **Stopwatch global** pour les sections durée : start / pause / stop, survit aux changements d'écran et aux bascules d'app, enregistre les secondes exactes
 - **Heatmap type GitHub** par section, à **granularité adaptative** (**carrés 20 px tap-friendly, centrée dans la carte**) : en **mois**, grille verticale **quotidienne** (7 colonnes Lun → Dim, zéro scroll horizontal, séparateurs de mois) ; en **année / tout temps**, **grille annuelle hebdomadaire en rectangle strict 12×5** (1 case = 1 semaine, 12 lignes Jan → Déc, bord droit régulier, blocs empilés par année en « tout temps », plafonné à 3 ans) — tap sur une semaine → encart avec le **total semaine et les 7 jours détaillés** ; repère « objectif atteint » = objectif **en vigueur le jour concerné**
 - **Courbe de progression** (alternative à la heatmap, commutateur « Heatmap | Courbe | **Histogramme** » persisté) : totaux journaliers en **mois** ; **agrégés par semaine en année / tout temps** (1 point = 1 semaine, tooltip « Semaine du … » + objectif / semaine) ; la courbe (ligne + aire) ou l'**histogramme** (barres) partagent la **ligne d'objectif en pointillés, tracée en escalier** (objectif de l'époque), tooltip FR
@@ -63,7 +63,7 @@ npm run chart:check     # courbe de progression : fenêtre, totaux/jour, ligne d
 npm run aggregate:check # stats : total, moyenne, record, série (dont all time)
 npm run export:check    # export / import JSON v3 (groupes + objectifs) + CSV (évasions, validation, compat v1/v2)
 npm run stopwatch:check # chronomètre : pause, reprise, horloge qui recule
-npm run render:check    # rendu React réel (happy-dom, 89 checks) : navigation (3 onglets, page Sections), heatmap quotidienne + hebdo (commutateur, drill-down semaine, rectangle 12×5), groupes, changement d'objectif, courbe (dont hebdo + histogramme), ErrorBoundary, réinitialisation
+npm run render:check    # rendu React réel (happy-dom, 99 checks) : navigation (3 onglets, page Sections), heatmap quotidienne + hebdo (commutateur, drill-down semaine, rectangle 12×5), groupes, changement d'objectif, courbe (dont hebdo + histogramme), ErrorBoundary, rattrapage d'entrée (date passée), réinitialisation
 npm run offline:check   # intégrité du précache (à lancer après npm run build)
 ```
 

@@ -160,9 +160,9 @@ export default function SectionCard({ section, dayTotal }: SectionCardProps) {
       {formOpen && (
         <EntryForm
           section={section}
-          date={today}
+          initialDate={today}
           onSave={(data) => {
-            void addEntry({ sectionId: section.id, date: today, ...data })
+            void addEntry({ sectionId: section.id, ...data })
             setFormOpen(false)
           }}
           onCancel={() => setFormOpen(false)}

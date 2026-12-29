@@ -530,12 +530,130 @@ async function main(): Promise<void> {
   check('M15-E : « À propos » nom + tagline à côté du logo', bodyText().includes('Comptons'))
 
   /* ---------------------------------------------------------------- */
-  console.log('\n11. Réinitialisation (M17-F) : danger zone → confirmation 2 taps → base vierge')
-  // L'app est déjà sur l'onglet « Paramètres » (scénario 10).
+  console.log('\n11. Rattrapage (M17-G) : ajout + édition d’entrée pour une date passée')
+  // Le scénario 10 nous a laissés sur « Paramètres » ; « Tractions » est
+  // vide depuis le scénario 8 (entrées supprimées pour l'état vide).
+  const tabToday2 = Array.from(document.querySelectorAll('nav button[role="tab"]')).find(
+    (b) => (b.textContent ?? '').trim() === "Aujourd'hui",
+  )
+  click(tabToday2 ?? null)
+  await waitFor(
+    () =>
+      Array.from(document.querySelectorAll('article')).find(
+        (a) => a.querySelector('h3')?.textContent === 'Tractions',
+      ) !== undefined,
+  )
+  const tractionsCard3 = Array.from(document.querySelectorAll('article')).find(
+    (a) => a.querySelector('h3')?.textContent === 'Tractions',
+  )
+  check('rattrapage : carte « Tractions » présente', tractionsCard3 !== undefined)
+  click(tractionsCard3?.querySelector('button[aria-label^="Voir le détail de"]'))
+  await waitFor(() => document.querySelector('main h1')?.textContent === 'Tractions')
+
+  const addEntryBtn = Array.from(document.querySelectorAll('main button')).find(
+    (b) => (b.textContent ?? '').includes('Ajouter une entrée'),
+  )
+  check('rattrapage : bouton « Ajouter une entrée » présent', addEntryBtn !== undefined)
+  click(addEntryBtn ?? null)
+
+  const dateInputReady = await waitFor(() => !!document.querySelector('form input[type="date"]'))
+  const dateInput = document.querySelector('form input[type="date"]')
+  check('rattrapage : champ « Date » présent dans le formulaire d’ajout', dateInputReady && dateInput !== null)
+
+  const { todayISO: todayISO2, shiftDate } = await import('../src/lib/dates.ts')
+  const yesterday = shiftDate(todayISO2(), -1)
+  const setNativeDate = (el: HTMLInputElement, value: string) => {
+    const setter = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')!.set!
+    setter.call(el, value)
+    el.dispatchEvent(new win.Event('input', { bubbles: true }))
+  }
+  setNativeDate(dateInput as HTMLInputElement, yesterday)
+  const dateHintShown = await waitFor(() => bodyText().includes('sera enregistrée au'))
+  check(
+    'rattrapage : hint « L’entrée sera enregistrée au … » quand la date change',
+    dateHintShown,
+  )
+
+  // Valeur = 1 (défaut) + rapide +20 → 21 (le seed ne génère que 6 → 20).
+  click(document.querySelector('form button[aria-label="+20"]'))
+  // Le re-render du stepper doit être appliqué AVANT la soumission
+  // (React 18 : un clic ne flush pas l'état au clic suivant, sans attente).
+  const valueStepped = await waitFor(
+    () => (document.querySelector('#value-1') as HTMLInputElement | null)?.value === '21',
+  )
+  check('rattrapage : valeur incrémentée à 21 (+20 sur le 1 par défaut)', valueStepped)
+  const saveBtn2 = Array.from(document.querySelectorAll('form button[type="submit"]')).find(
+    (b) => (b.textContent ?? '').includes('Enregistrer'),
+  )
+  click(saveBtn2 ?? null)
+
+  const tractions3 = (await db.sections.toArray()).find((s) => s.name === 'Tractions')
+  const entrySaved = await (async () => {
+    for (let i = 0; i < 400; i++) {
+      const es = await db.entries.where('sectionId').equals(tractions3.id).toArray()
+      if (es.some((e) => e.date === yesterday && e.value === 21)) return true
+      await new Promise((r) => setTimeout(r, 25))
+    }
+    return false
+  })()
+  check('rattrapage : entrée enregistrée pour hier (valeur 21)', entrySaved)
+
+  // Édition : déplie l'historique → change la date de l'entrée (avant-hier).
+  // useLiveQuery : le bouton « Voir l'historique » n'apparaît qu'après le
+  // re-render déclenché par l'ajout (asynchrone d'avec le polling DB).
+  const historyToggleReady = await waitFor(() =>
+    Array.from(document.querySelectorAll('main button')).some(
+      (b) => (b.textContent ?? '').trim().startsWith('Voir l’historique'),
+    ),
+  )
+  check('rattrapage : bouton « Voir l’historique » présent', historyToggleReady)
+  const historyToggle2 = Array.from(document.querySelectorAll('main button')).find(
+    (b) => (b.textContent ?? '').trim().startsWith('Voir l’historique'),
+  )
+  click(historyToggle2 ?? null)
+  await waitFor(() => !!document.querySelector('main button[aria-label="Modifier l’entrée"]'))
+  click(document.querySelector('main button[aria-label="Modifier l’entrée"]'))
+
+  const editDateReady = await waitFor(() => !!document.querySelector('form input[type="date"]'))
+  const editDateInput = document.querySelector('form input[type="date"]')
+  check('rattrapage : champ « Date » présent dans le formulaire d’édition', editDateReady && editDateInput !== null)
+  const dayBefore = shiftDate(todayISO2(), -2)
+  setNativeDate(editDateInput as HTMLInputElement, dayBefore)
+  const moveHintShown = await waitFor(() => bodyText().includes('sera déplacée au'))
+  check(
+    'rattrapage : hint « L’entrée sera déplacée au … » à l’édition',
+    moveHintShown,
+  )
+  const saveBtn3 = Array.from(document.querySelectorAll('form button[type="submit"]')).find(
+    (b) => (b.textContent ?? '').includes('Enregistrer'),
+  )
+  click(saveBtn3 ?? null)
+
+  const entryMoved = await (async () => {
+    for (let i = 0; i < 400; i++) {
+      const es = await db.entries.where('sectionId').equals(tractions3.id).toArray()
+      if (es.length === 1 && es[0].date === dayBefore && es[0].value === 21) return true
+      await new Promise((r) => setTimeout(r, 25))
+    }
+    return false
+  })()
+  check('rattrapage : entrée déplacée à avant-hier (valeur inchangée)', entryMoved)
+
+  /* ---------------------------------------------------------------- */
+  console.log('\n12. Réinitialisation (M17-F) : danger zone → confirmation 2 taps → base vierge')
+  // Le scénario 11 nous a laissés dans la vue détail → retour « Paramètres ».
+  const tabSettings3 = Array.from(document.querySelectorAll('nav button[role="tab"]')).find(
+    (b) => (b.textContent ?? '').trim() === 'Paramètres',
+  )
+  click(tabSettings3 ?? null)
+  const resetPage = await waitFor(() => bodyText().includes('Réinitialiser l’application'))
   const resetBtn = Array.from(document.querySelectorAll('main button')).find(
     (b) => (b.textContent ?? '').includes('Réinitialiser l’application'),
   )
-  check('Paramètres → Données : « Réinitialiser l’application » présent', resetBtn !== undefined)
+  check(
+    'Paramètres → Données : « Réinitialiser l’application » présent',
+    resetPage && resetBtn !== undefined,
+  )
   click(resetBtn ?? null)
 
   const resetPanelShown = await waitFor(() => bodyText().includes('Tout effacer ?'))

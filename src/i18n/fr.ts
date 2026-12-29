@@ -212,6 +212,9 @@ export const fr = {
       seconds: 's',
       minutesLabel: 'Durée en minutes',
       secondsLabel: 'Durée en secondes',
+      /** M17-G : l'entrée peut être déplacée vers une autre date (passée). */
+      dateLabel: 'Date',
+      dateHint: (d: string) => `L’entrée sera déplacée au ${d}.`,
     },
   },
 
@@ -227,6 +230,9 @@ export const fr = {
       timeLabel: 'Horaire',
       noteLabel: 'Note (optionnel)',
       quickValues: 'Valeurs rapides',
+      /** M17-G : rattrapage — l'entrée peut être ajoutée pour une date passée. */
+      dateLabel: 'Date',
+      dateHint: (d: string) => `L’entrée sera enregistrée au ${d}.`,
     },
     loading: 'Chargement…',
     noSections: {

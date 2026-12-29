@@ -423,9 +423,9 @@ export default function SectionDetailView({ sectionId }: { sectionId: number }) 
           <div className="mb-3">
             <EntryForm
               section={section}
-              date={today}
+              initialDate={today}
               onSave={(data) => {
-                void addEntry({ sectionId, date: today, ...data })
+                void addEntry({ sectionId, ...data })
                 setAddOpen(false)
               }}
               onCancel={() => setAddOpen(false)}
