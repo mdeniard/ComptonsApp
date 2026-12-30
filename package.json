@@ -1,7 +1,14 @@
 {
   "name": "comptons",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "Comptons — PWA de comptage flexible (tractions, gainage, eau, temps…) : heatmap de suivi, stats, objectifs. 100 % hors ligne, 100 % en français, données 100 % locales.",
+  "license": "Apache-2.0",
+  "homepage": "https://comptons.netlify.app/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mdeniard/CountingApp.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: lint + build + batterie de vérifications
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Build (tsc + vite, service worker PWA)
+        run: npm run build
+      - name: Batterie de vérifications
+        run: |
+          npm run db:check
+          npm run heatmap:check
+          npm run chart:check
+          npm run aggregate:check
+          npm run export:check
+          npm run stopwatch:check
+          npm run render:check
+          npm run offline:check

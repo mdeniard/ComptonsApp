@@ -258,6 +258,9 @@ export const fr = {
       title: 'À propos',
       text:
         'Comptons est une application 100 % hors ligne : vos données sont stockées uniquement sur cet appareil, sans compte et sans serveur.',
+      /** M17-H : ouverture du projet (repo GitHub + licence Apache-2.0). */
+      openSource: 'Open source (Apache-2.0)',
+      repoUrl: 'https://github.com/mdeniard/CountingApp',
     },
   },
 

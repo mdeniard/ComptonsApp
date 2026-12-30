@@ -47,7 +47,17 @@ export default function SettingsView() {
             </div>
           </div>
           <p className="text-sm text-neutral-600 dark:text-neutral-300">{fr.settings.about.text}</p>
-          <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">Version 0.1.0</p>
+          <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+            Version 1.0.0 ·{' '}
+            <a
+              href={fr.settings.about.repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-accent dark:hover:text-accent"
+            >
+              {fr.settings.about.openSource}
+            </a>
+          </p>
         </div>
       </section>
     </div>
